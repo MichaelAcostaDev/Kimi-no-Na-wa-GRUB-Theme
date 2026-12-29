@@ -1,0 +1,33 @@
+# Local user-supplied film stills & copyrighted media (NEVER commit to Git)
+local-assets/tokyo/*
+!local-assets/tokyo/.gitkeep
+local-assets/sky/*
+!local-assets/sky/.gitkeep
+local-assets/comet/*
+!local-assets/comet/.gitkeep
+local-assets/processed/*
+!local-assets/processed/.gitkeep
+local-assets/sources.local.json
+local-assets/*.png
+local-assets/*.jpg
+local-assets/*.jpeg
+local-assets/*.webp
+local-assets/*.tif
+local-assets/*.tiff
+
+# Local previews rendered using user-supplied copyrighted stills
+previews/local/
+
+# Installed runtime local overrides copied into theme/ (if user runs locally)
+theme/background.local.png
+theme/backgrounds/*.local.png
+
+# Python & OS clutter
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+
+# Temporary / test artifacts
+*.tmp
+*.bak

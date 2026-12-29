@@ -134,8 +134,9 @@ def check_9slice(pattern: str) -> None:
         assert p.is_file(), f"Missing 9-slice asset: {p}"
 
 
-def parse_theme() -> tuple[dict[str, str], list[tuple[str, dict[str, str]]]]:
-    text = (THEME / "theme.txt").read_text(encoding="utf-8")
+def parse_theme(theme_file: Path | None = None) -> tuple[dict[str, str], list[tuple[str, dict[str, str]]]]:
+    target = theme_file or (THEME / "theme.txt")
+    text = target.read_text(encoding="utf-8")
     globals_map: dict[str, str] = {}
     components: list[tuple[str, dict[str, str]]] = []
 
@@ -180,84 +181,75 @@ def parse_theme() -> tuple[dict[str, str], list[tuple[str, dict[str, str]]]]:
 
 
 def validate_theme_and_assets() -> None:
-    print("[TEST] Validating theme.txt syntax, dimensions, fonts, and assets...")
-    globals_map, components = parse_theme()
+    print("[TEST] Validating theme.txt, scene presets, dimensions, fonts, and assets...")
+    preset_files = [THEME / "theme.txt"] + sorted((THEME / "presets").glob("*.txt"))
+    assert len(preset_files) >= 3, "Expected default theme.txt plus presets (tokyo, sky, fallback)"
 
-    # PFF2 fonts must live directly in theme/ root (for GRUB 00_header auto-loadfont)
     pf2_files = sorted(THEME.glob("*.pf2"))
     assert pf2_files, "No .pf2 fonts directly in theme/ root!"
     font_names = {read_pf2_name(f) for f in pf2_files}
     print(f"       Loaded {len(font_names)} PFF2 fonts: {sorted(font_names)}")
 
-    # Check global font/image/color/geometry properties
-    for k in ("title-font", "terminal-font"):
-        if k in globals_map:
-            assert globals_map[k] in font_names, f"Font '{globals_map[k]}' not found in theme/*.pf2"
-    for k in ("title-color", "desktop-color"):
-        if k in globals_map:
-            assert COLOR_RE.match(globals_map[k]), f"Invalid color '{globals_map[k]}' for {k}"
-    assert "desktop-image" in globals_map
-    bg_path = THEME / globals_map["desktop-image"]
-    assert bg_path.is_file(), f"Missing desktop-image: {bg_path}"
+    for pf in preset_files:
+        globals_map, components = parse_theme(pf)
+        for k in ("title-font", "terminal-font"):
+            if k in globals_map:
+                assert globals_map[k] in font_names, f"{pf.name}: font '{globals_map[k]}' not found"
+        for k in ("title-color", "desktop-color"):
+            if k in globals_map:
+                assert COLOR_RE.match(globals_map[k]), f"{pf.name}: invalid color '{globals_map[k]}'"
+        assert "desktop-image" in globals_map, f"{pf.name}: missing desktop-image"
+        bg_path = THEME / globals_map["desktop-image"]
+        assert bg_path.is_file(), f"{pf.name}: missing desktop-image {bg_path}"
+        header = bg_path.read_bytes()[:26]
+        assert header[:8] == b"\x89PNG\r\n\x1a\n", f"{bg_path} is not a valid PNG"
+        assert header[25] == 2, f"Expected opaque RGB PNG (color_type=2), got {header[25]}"
+        if "terminal-box" in globals_map:
+            check_9slice(globals_map["terminal-box"])
+        for k in ("terminal-left", "terminal-top", "terminal-width", "terminal-height"):
+            if k in globals_map:
+                assert DIM_RE.match(globals_map[k]), f"{pf.name}: non-integer dim '{globals_map[k]}'"
 
-    # Verify background.png is opaque RGB (color type 2)
-    header = bg_path.read_bytes()[:26]
-    assert header[:8] == b"\x89PNG\r\n\x1a\n", "background.png is not a valid PNG"
-    color_type = header[25]
-    assert color_type == 2, f"Expected opaque RGB PNG (color_type=2), got {color_type}"
+        timeout_ids = []
+        has_boot_menu = False
+        for ctype, props in components:
+            if ctype == "boot_menu":
+                has_boot_menu = True
+            if props.get("id") == "__timeout__":
+                timeout_ids.append(ctype)
+            for dim_key in ("left", "top", "width", "height"):
+                if dim_key in props:
+                    assert DIM_RE.match(props[dim_key]), (
+                        f"{pf.name}: non-integer dim {dim_key}='{props[dim_key]}' on {ctype}"
+                    )
+            for font_key in ("font", "item_font", "selected_item_font"):
+                if font_key in props and props[font_key] != "inherit":
+                    assert props[font_key] in font_names, (
+                        f"{pf.name}: font '{props[font_key]}' missing from theme/*.pf2"
+                    )
+            for col_key in ("color", "item_color", "selected_item_color"):
+                if col_key in props and props[col_key] != "inherit":
+                    assert COLOR_RE.match(props[col_key]), f"{pf.name}: invalid color '{props[col_key]}'"
+            if "file" in props:
+                assert (THEME / props["file"]).is_file(), f"{pf.name}: missing file {props['file']}"
+            for slice_key in (
+                "menu_pixmap_style",
+                "item_pixmap_style",
+                "selected_item_pixmap_style",
+                "scrollbar_frame",
+                "scrollbar_thumb",
+                "bar_style",
+                "highlight_style",
+            ):
+                if slice_key in props:
+                    check_9slice(props[slice_key])
+        assert has_boot_menu, f"{pf.name}: missing + boot_menu!"
+        assert "progress_bar" in timeout_ids, f"{pf.name}: missing __timeout__ progress_bar!"
+        assert "label" in timeout_ids, f"{pf.name}: missing __timeout__ label!"
 
-    if "terminal-box" in globals_map:
-        check_9slice(globals_map["terminal-box"])
-
-    for k in ("terminal-left", "terminal-top", "terminal-width", "terminal-height"):
-        if k in globals_map:
-            assert DIM_RE.match(globals_map[k]), f"Non-integer GRUB dimension '{globals_map[k]}' in {k}"
-
-    # Validate components
-    timeout_ids = []
-    has_boot_menu = False
-    for ctype, props in components:
-        if ctype == "boot_menu":
-            has_boot_menu = True
-        if props.get("id") == "__timeout__":
-            timeout_ids.append(ctype)
-        for dim_key in ("left", "top", "width", "height"):
-            if dim_key in props:
-                assert DIM_RE.match(props[dim_key]), (
-                    f"GRUB theme_loader.c requires integer percentages/offsets; got "
-                    f"{dim_key}='{props[dim_key]}' on {ctype}"
-                )
-        for font_key in ("font", "item_font", "selected_item_font"):
-            if font_key in props and props[font_key] != "inherit":
-                assert props[font_key] in font_names, (
-                    f"Font '{props[font_key]}' in {ctype}.{font_key} missing from theme/*.pf2"
-                )
-        for col_key in ("color", "item_color", "selected_item_color"):
-            if col_key in props and props[col_key] != "inherit":
-                assert COLOR_RE.match(props[col_key]), f"Invalid color '{props[col_key]}'"
-        if "file" in props:
-            assert (THEME / props["file"]).is_file(), f"Missing image file: {props['file']}"
-        for slice_key in (
-            "menu_pixmap_style",
-            "item_pixmap_style",
-            "selected_item_pixmap_style",
-            "scrollbar_frame",
-            "scrollbar_thumb",
-            "bar_style",
-            "highlight_style",
-        ):
-            if slice_key in props:
-                check_9slice(props[slice_key])
-
-    assert has_boot_menu, "theme.txt must define a + boot_menu component!"
-    assert "progress_bar" in timeout_ids, "Expected __timeout__ progress_bar component!"
-    assert "label" in timeout_ids, "Expected __timeout__ label component!"
-
-    # Check zero symlinks anywhere inside theme/
     symlinks = [p for p in THEME.rglob("*") if p.is_symlink()]
     assert not symlinks, f"Symlinks found inside theme/: {symlinks}"
 
-    # Verify essential icons exist
     required_icons = [
         "arch",
         "manjaro",
@@ -276,10 +268,9 @@ def validate_theme_and_assets() -> None:
         "unknown",
     ]
     for icon in required_icons:
-        ip = THEME / "icons" / f"{icon}.png"
-        assert ip.is_file(), f"Missing required OS icon: {ip}"
+        assert (THEME / "icons" / f"{icon}.png").is_file(), f"Missing icon: {icon}.png"
 
-    print("[ OK ] theme.txt, PFF2 fonts, 9-slice boxes, RGB background, and icons verified.")
+    print(f"[ OK ] Verified {len(preset_files)} theme presets, PFF2 fonts, 9-slice boxes, RGB fallback, and icons.")
 
 
 def validate_bash_syntax() -> None:
@@ -407,8 +398,8 @@ def test_mock_lifecycle(distro_id: str, grub_subdir: str, use_efi_stub: bool = F
         assert not (grub_dir / "themes" / "kimi-no-na-wa").exists()
         assert prev_theme_str in default_grub.read_text()
 
-        # 3. Real install (into mock root)
-        run_sh("install.sh", "--yes", "--resolution", "1280x720")
+        # 3. Real install (into mock root) using explicit fallback scene
+        run_sh("install.sh", "--yes", "--scene", "fallback", "--resolution", "1280x720")
         installed_dir = grub_dir / "themes" / "kimi-no-na-wa"
         assert (installed_dir / "theme.txt").is_file()
         assert (installed_dir / "background.png").is_file()
@@ -457,10 +448,99 @@ def test_mock_lifecycle(distro_id: str, grub_subdir: str, use_efi_stub: bool = F
     print(f"[ OK ] Mock lifecycle passed: {label}")
 
 
+def test_local_asset_workflow() -> None:
+    print("[TEST] Verifying .gitignore copyright guards and import-scene.py workflow...")
+    for sample in (
+        "local-assets/tokyo/shinjuku.png",
+        "local-assets/sky/katawaredoki.jpg",
+        "local-assets/comet/tiamat.webp",
+        "local-assets/processed/tokyo-1920x1080.png",
+        "local-assets/sources.local.json",
+        "previews/local/tokyo-1920x1080.png",
+    ):
+        chk = subprocess.run(["git", "check-ignore", "-q", sample], cwd=str(ROOT))
+        assert chk.returncode == 0, f"CRITICAL: '{sample}' is NOT ignored by .gitignore!"
+
+    # Verify missing local scene gives clear non-zero error
+    missing = subprocess.run(
+        ["bash", str(SCRIPTS / "install.sh"), "--scene", "tokyo", "--dry-run"],
+        capture_output=True,
+        text=True,
+    )
+    if not (ROOT / "local-assets" / "processed" / "tokyo-1920x1080.png").exists():
+        assert missing.returncode != 0, "Expected non-zero when requesting unimported local scene!"
+        assert "import-scene.py" in missing.stderr or "import-scene.py" in missing.stdout
+
+    # Run import-scene.py --help and verify py_compile cleanly
+    res = subprocess.run(
+        [sys.executable, str(SCRIPTS / "import-scene.py"), "--help"],
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 0, f"import-scene.py --help failed: {res.stderr}"
+
+    # Verify import-scene.py actually processes an image end-to-end into a temp dir?
+    # Keep working tree spotless by running a mock synthetic input then cleaning up.
+    proc_dir = ROOT / "local-assets" / "processed"
+    prev_dir = ROOT / "previews" / "local"
+    src_log = ROOT / "local-assets" / "sources.local.json"
+    existed_before = proc_dir.joinpath("tokyo-1920x1080.png").exists()
+    if not existed_before:
+        with tempfile.TemporaryDirectory(prefix="kimi-import-test-") as td:
+            synth = Path(td) / "synth-tokyo.png"
+            subprocess.run(
+                ["magick", "-size", "1920x1080", "xc:#121830", str(synth)],
+                check=True,
+            )
+            imp = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "import-scene.py"),
+                    str(synth),
+                    "--scene",
+                    "tokyo",
+                    "--scrim",
+                    "subtle",
+                    "--note",
+                    "automated test",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            assert imp.returncode == 0, f"import-scene.py failed:\n{imp.stdout}\n{imp.stderr}"
+            out_1080 = proc_dir / "tokyo-1920x1080.png"
+            assert out_1080.is_file()
+            assert out_1080.read_bytes()[25] == 2, "Imported PNG must be opaque RGB (color_type=2)!"
+            assert (prev_dir / "tokyo-1920x1080.png").is_file()
+
+            # Verify install.sh --dry-run now selects tokyo + tokyo.txt preset!
+            dry = subprocess.run(
+                ["bash", str(SCRIPTS / "install.sh"), "--scene", "tokyo", "--dry-run"],
+                capture_output=True,
+                text=True,
+            )
+            assert dry.returncode == 0, f"install.sh --scene tokyo --dry-run failed: {dry.stderr}"
+            assert "tokyo.txt" in dry.stdout
+
+            # Clean up synthetic test artifacts completely
+            for f in (
+                proc_dir / "tokyo-1920x1080.png",
+                proc_dir / "tokyo-1280x720.png",
+                prev_dir / "tokyo-1920x1080.png",
+                prev_dir / "tokyo-1280x720.png",
+                src_log,
+            ):
+                f.unlink(missing_ok=True)
+            if prev_dir.exists() and not any(prev_dir.iterdir()):
+                prev_dir.rmdir()
+    print("[ OK ] .gitignore guards and import-scene.py workflow verified.")
+
+
 def main() -> int:
     try:
         validate_theme_and_assets()
         validate_bash_syntax()
+        test_local_asset_workflow()
         test_mock_lifecycle("arch", "/boot/grub", use_efi_stub=False)
         test_mock_lifecycle("ubuntu", "/boot/grub", use_efi_stub=False)
         test_mock_lifecycle("fedora", "/boot/grub2", use_efi_stub=True)

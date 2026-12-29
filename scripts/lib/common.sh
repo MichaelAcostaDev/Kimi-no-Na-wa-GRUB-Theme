@@ -11,7 +11,7 @@ set -euo pipefail
 
 # Project constants
 readonly KIMI_THEME_NAME="kimi-no-na-wa"
-readonly KIMI_VERSION="1.0.0"
+readonly KIMI_VERSION="2.0.0"
 
 # Prefix allows isolated mock-root testing without touching the host system.
 KIMI_ROOT_PREFIX="${KIMI_ROOT_PREFIX:-}"

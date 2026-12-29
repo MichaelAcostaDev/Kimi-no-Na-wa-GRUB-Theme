@@ -20,11 +20,23 @@ sudo ./scripts/install.sh
 
 | Flag | Description |
 |---|---|
+| `--scene NAME` | Scene to install: `auto` (default), `fallback`, `tokyo`, `sky`, or `comet` |
+| `--resolution WxH` | Target variant for local scenes: `1280x720`, `1920x1080` (default), or `2560x1440` |
+| `--set-gfxmode WxH` | Safely update `GRUB_GFXMODE="<WxH>,auto"` in `/etc/default/grub` |
 | `--dry-run` | Print all planned actions without modifying any files |
 | `-y`, `--yes` | Skip interactive confirmation prompt |
-| `--resolution WxH` | Choose background variant: `1280x720`, `1920x1080` (default), or `2560x1440` |
-| `--set-gfxmode WxH` | Safely update `GRUB_GFXMODE="<WxH>,auto"` in `/etc/default/grub` |
 | `-h`, `--help` | Show usage summary |
+
+### Using Authentic Local *Your Name* Stills
+
+Before installing `--scene tokyo`, `--scene sky`, or `--scene comet`, import your own legally obtained frame into gitignored `local-assets/`:
+
+```bash
+./scripts/import-scene.py local-assets/tokyo/shinjuku-dusk.png --scene tokyo --scrim subtle
+sudo ./scripts/install.sh --scene tokyo
+```
+
+See [local-assets/README.md](../local-assets/README.md) and [docs/ASSET_SOURCES.md](ASSET_SOURCES.md) for details.
 
 ### What the Installer Does (and Does Not Do)
 

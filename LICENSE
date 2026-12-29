@@ -22,10 +22,14 @@ SOFTWARE.
 
 ---
 Asset Notes:
-- theme/background.png and theme/backgrounds/*.png are original generated
-  scenery inspired by twilight skies and comets; no copyrighted film frames or
-  characters are included.
-- theme/*.pf2 fonts are generated from Noto Sans, Noto Serif, and Liberation
+- theme/background.png is a deterministic, non-AI Cairo geometric fallback
+  slate. No AI-generated illustrations or copyrighted film frames are
+  included or redistributed in this repository.
+- theme/elements/*.png and theme/icons/*.png are original minimalist vector
+  assets rendered via scripts/build-assets.py.
+- theme/*.pf2 fonts are converted from Noto Sans, Noto Serif, and Liberation
   Mono under their respective open-source licenses (SIL OFL 1.1).
-- theme/icons/*.png are original minimalist geometric interpretations created
-  solely to identify boot entries inside GRUB.
+- Authentic Your Name (Kimi no Na wa) stills are copyrighted by
+  ©2016 "Kimi no Na wa." Film Partners (Toho / CoMix Wave Films / Makoto
+  Shinkai) and may only be supplied locally by users in gitignored
+  local-assets/. See docs/ASSET_SOURCES.md.

@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""Faithful Cairo preview renderer for the Kimi no Na wa GRUB theme.
+"""Faithful Cairo preview renderer for the Kimi no Na wa GRUB 2 theme.
 
-Reads theme/theme.txt geometry and renders the ACTUAL assets (background.png,
-elements/header.png, 9-slice styled boxes, icons/*.png) at multiple resolutions
-and menu scenarios so layout, contrast, wrapping, and scrolling can be inspected
+Reads ANY theme.txt preset and renders the ACTUAL assets (background image,
+elements/header.png, 9-slice styled boxes, icons/*.png) at any target
+resolution so layout, contrast, wrapping, and scrolling can be inspected
 without rebooting.
 
-NOTE: This is a static visual verification tool for preview generation, NOT a
-bootloader replacement. For live GRUB VM testing, use grub2-theme-preview or QEMU
-as documented in docs/COMPATIBILITY.md.
+Supports both:
+- Public fallback preview generation (default, no arguments)
+- Local scene previews via --preset / --background / --output (called by
+  scripts/import-scene.py and saved under gitignored previews/local/)
+
+NOTE: This is a static visual verification tool, NOT a bootloader replacement.
+For live GRUB VM testing, use grub2-theme-preview or QEMU (docs/COMPATIBILITY.md).
 """
 
 from __future__ import annotations
 
-import math
+import argparse
 import re
 from pathlib import Path
 import cairo
@@ -21,7 +25,6 @@ import cairo
 ROOT = Path(__file__).resolve().parent.parent
 THEME = ROOT / "theme"
 PREVIEWS = ROOT / "previews"
-PREVIEWS.mkdir(parents=True, exist_ok=True)
 
 
 def parse_dim(expr: str, total: int) -> int:
@@ -32,6 +35,41 @@ def parse_dim(expr: str, total: int) -> int:
     pct = int(m.group(1)) if m.group(1) else 0
     px = int(m.group(2)) if m.group(2) else 0
     return int(round(total * pct / 100.0)) + px
+
+
+def parse_preset(preset_path: Path) -> tuple[dict[str, str], list[tuple[str, dict[str, str]]]]:
+    globals_map: dict[str, str] = {}
+    components: list[tuple[str, dict[str, str]]] = []
+    cur_type: str | None = None
+    cur_props: dict[str, str] = {}
+
+    for raw in preset_path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if cur_type is None:
+            if line.startswith("+"):
+                m = re.match(r"^\+\s*([a-z_]+)\s*\{$", line)
+                if m:
+                    cur_type = m.group(1)
+                    cur_props = {}
+            else:
+                m = re.match(r"^([a-z\-]+)\s*:\s*(.+)$", line)
+                if m:
+                    globals_map[m.group(1)] = m.group(2).strip().strip('"')
+        else:
+            if line == "}":
+                components.append((cur_type, cur_props))
+                cur_type = None
+                cur_props = {}
+            else:
+                m = re.match(r"^([a-z_]+)\s*=\s*(.+)$", line)
+                if m:
+                    val = m.group(2).strip()
+                    if val.startswith('"') and val.endswith('"'):
+                        val = val[1:-1]
+                    cur_props[m.group(1)] = val
+    return globals_map, components
 
 
 def draw_crop_bg(ctx: cairo.Context, bg_path: Path, w: int, h: int) -> None:
@@ -52,11 +90,9 @@ def draw_crop_bg(ctx: cairo.Context, bg_path: Path, w: int, h: int) -> None:
 def draw_9slice(
     ctx: cairo.Context, pattern: str, x: int, y: int, w: int, h: int
 ) -> tuple[int, int, int, int]:
-    """Render a GRUB 9-slice styled box and return (left_w, right_w, top_h, bot_h)."""
     parts = {}
     for name in ("nw", "n", "ne", "w", "c", "e", "sw", "s", "se"):
-        p = THEME / pattern.replace("*", name)
-        parts[name] = cairo.ImageSurface.create_from_png(str(p))
+        parts[name] = cairo.ImageSurface.create_from_png(str(THEME / pattern.replace("*", name)))
 
     lw = parts["w"].get_width()
     rw = parts["e"].get_width()
@@ -73,8 +109,7 @@ def draw_9slice(
         ctx.translate(dx, dy)
         ctx.scale(dw / sw, dh / sh)
         ctx.set_source_surface(surf, 0, 0)
-        pat = ctx.get_source()
-        pat.set_filter(cairo.FILTER_BILINEAR)
+        ctx.get_source().set_filter(cairo.FILTER_BILINEAR)
         ctx.rectangle(0, 0, sw, sh)
         ctx.fill()
         ctx.restore()
@@ -96,7 +131,9 @@ def hex_rgb(color: str) -> tuple[float, float, float]:
     return tuple(int(c[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
 
 
-def render_scene(
+def render_from_preset(
+    preset_path: Path,
+    bg_path: Path,
     out_path: Path,
     w: int,
     h: int,
@@ -105,130 +142,117 @@ def render_scene(
     timeout_sec: int = 7,
     timeout_max: int = 10,
 ) -> None:
+    _globals, components = parse_preset(preset_path)
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
     ctx = cairo.Context(surf)
+    draw_crop_bg(ctx, bg_path, w, h)
 
-    # Background (crop scale method, centered)
-    draw_crop_bg(ctx, THEME / "background.png", w, h)
+    for ctype, props in components:
+        x = parse_dim(props.get("left", "0"), w)
+        y = parse_dim(props.get("top", "0"), h)
+        cw = parse_dim(props.get("width", "100%"), w)
+        ch = parse_dim(props.get("height", "100%"), h)
 
-    # Header image lockup (left=7%, top=9%, width=36%, height=12%)
-    hx = parse_dim("7%", w)
-    hy = parse_dim("9%", h)
-    hw = parse_dim("36%", w)
-    hh = parse_dim("12%", h)
-    hdr = cairo.ImageSurface.create_from_png(str(THEME / "elements" / "header.png"))
-    ctx.save()
-    ctx.translate(hx, hy)
-    ctx.scale(hw / hdr.get_width(), hh / hdr.get_height())
-    ctx.set_source_surface(hdr, 0, 0)
-    ctx.get_source().set_filter(cairo.FILTER_BEST)
-    ctx.paint()
-    ctx.restore()
-
-    # Boot menu box (left=7%, top=24%, width=40%, height=51%)
-    mx = parse_dim("7%", w)
-    my = parse_dim("24%", h)
-    mw = parse_dim("40%", w)
-    mh = parse_dim("51%", h)
-    lw, rw, th, bh = draw_9slice(ctx, "elements/menu_*.png", mx, my, mw, mh)
-
-    item_h = 46
-    item_pad = 16
-    icon_sz = 24
-    icon_space = 14
-    item_spacing = 6
-
-    inner_x = mx + lw
-    inner_y = my + th
-    inner_w = mw - lw - rw
-    inner_h = mh - th - bh
-
-    max_visible = max(1, (inner_h - item_pad * 2 + item_spacing) // (item_h + item_spacing))
-    show_scrollbar = len(entries) > max_visible
-    sb_reserve = 16 if show_scrollbar else 0
-
-    entry_area_w = inner_w - sb_reserve - item_pad * 2
-    visible = entries[:max_visible]
-
-    for i, (icon_name, label) in enumerate(visible):
-        iy = inner_y + item_pad + i * (item_h + item_spacing)
-        ix = inner_x + item_pad
-        is_sel = i == selected_idx
-
-        if is_sel:
-            draw_9slice(ctx, "elements/select_*.png", ix - 6, iy, entry_area_w + 12, item_h)
-
-        # Icon
-        icon_path = THEME / "icons" / f"{icon_name}.png"
-        if icon_path.is_file():
-            ic = cairo.ImageSurface.create_from_png(str(icon_path))
+        if ctype == "image":
+            img = cairo.ImageSurface.create_from_png(str(THEME / props["file"]))
             ctx.save()
-            ctx.translate(ix + 10, iy + (item_h - icon_sz) / 2.0)
-            ctx.scale(icon_sz / ic.get_width(), icon_sz / ic.get_height())
-            ctx.set_source_surface(ic, 0, 0)
+            ctx.translate(x, y)
+            ctx.scale(cw / img.get_width(), ch / img.get_height())
+            ctx.set_source_surface(img, 0, 0)
             ctx.get_source().set_filter(cairo.FILTER_BEST)
             ctx.paint()
             ctx.restore()
 
-        # Entry text (clipped neatly like GRUB's boot_menu)
-        text_x = ix + 10 + icon_sz + icon_space
-        max_text_w = entry_area_w - (text_x - ix) - 8
-        ctx.save()
-        ctx.rectangle(text_x, iy, max_text_w, item_h)
-        ctx.clip()
-        if is_sel:
-            ctx.select_font_face("Noto Sans Medium", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
-            ctx.set_source_rgb(*hex_rgb("#FFFFFF"))
-        else:
-            ctx.select_font_face("Noto Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
-            ctx.set_source_rgb(*hex_rgb("#C8D2EE"))
-        ctx.set_font_size(19)
-        ext = ctx.font_extents()
-        baseline = iy + (item_h + ext[0] - ext[1]) / 2.0
-        ctx.move_to(text_x, baseline)
-        ctx.show_text(label)
-        ctx.restore()
+        elif ctype == "boot_menu":
+            lw, rw, th, bh = draw_9slice(ctx, props["menu_pixmap_style"], x, y, cw, ch)
+            item_h = int(props.get("item_height", "42"))
+            item_pad = int(props.get("item_padding", "14"))
+            icon_sz = int(props.get("icon_width", "24"))
+            icon_space = int(props.get("item_icon_space", "13"))
+            item_spacing = int(props.get("item_spacing", "4"))
+            item_col = hex_rgb(props.get("item_color", "#D6DDF0"))
+            sel_col = hex_rgb(props.get("selected_item_color", "#FFFFFF"))
 
-    if show_scrollbar:
-        sb_x = inner_x + inner_w - 16
-        sb_y = inner_y + 12
-        sb_h = inner_h - 24
-        draw_9slice(ctx, "elements/scrollbar_frame_*.png", sb_x, sb_y, 10, sb_h)
-        thumb_h = max(36, int(sb_h * (max_visible / len(entries))))
-        draw_9slice(ctx, "elements/scrollbar_thumb_*.png", sb_x, sb_y, 10, thumb_h)
+            inner_x, inner_y = x + lw, y + th
+            inner_w, inner_h = cw - lw - rw, ch - th - bh
+            max_vis = max(1, (inner_h - item_pad * 2 + item_spacing) // (item_h + item_spacing))
+            show_sb = len(entries) > max_vis
+            sb_res = 14 if show_sb else 0
+            area_w = inner_w - sb_res - item_pad * 2
 
-    # Progress bar (id="__timeout__")
-    px = parse_dim("7%+2", w)
-    py = parse_dim("79%", h)
-    pw = parse_dim("40%-4", w)
-    ph = 6
-    draw_9slice(ctx, "elements/progress_bar_*.png", px, py, pw, ph)
-    frac = max(0.05, min(1.0, (timeout_max - timeout_sec) / float(timeout_max)))
-    draw_9slice(ctx, "elements/progress_hl_*.png", px, py, int(pw * frac), ph)
+            for i, (icon_name, label) in enumerate(entries[:max_vis]):
+                iy = inner_y + item_pad + i * (item_h + item_spacing)
+                ix = inner_x + item_pad
+                is_sel = i == selected_idx
 
-    # Dynamic countdown label
-    lx = parse_dim("7%+2", w)
-    ly = parse_dim("81%", h)
-    ctx.select_font_face("Noto Sans Light", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
-    ctx.set_font_size(14)
-    ctx.set_source_rgb(*hex_rgb("#9BA8CE"))
-    ctx.move_to(lx, ly + 17)
-    ctx.show_text(f"Booting default entry in {timeout_sec} seconds")
+                if is_sel:
+                    draw_9slice(ctx, props["selected_item_pixmap_style"], ix - 4, iy, area_w + 8, item_h)
 
-    # Quiet keybinding legend
-    kx = parse_dim("7%+2", w)
-    ky = parse_dim("91%", h)
-    ctx.select_font_face("Noto Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
-    ctx.set_font_size(13)
-    ctx.set_source_rgb(*hex_rgb("#8694BD"))
-    ctx.move_to(kx, ky + 15)
-    ctx.show_text("Up / Down  Select    ·    Enter  Boot    ·    e  Edit    ·    c  Console")
+                ic_path = THEME / "icons" / f"{icon_name}.png"
+                if ic_path.is_file():
+                    ic = cairo.ImageSurface.create_from_png(str(ic_path))
+                    ctx.save()
+                    ctx.translate(ix + 10, iy + (item_h - icon_sz) / 2.0)
+                    ctx.scale(icon_sz / ic.get_width(), icon_sz / ic.get_height())
+                    ctx.set_source_surface(ic, 0, 0)
+                    ctx.get_source().set_filter(cairo.FILTER_BEST)
+                    ctx.paint()
+                    ctx.restore()
 
+                tx = ix + 10 + icon_sz + icon_space
+                max_tw = area_w - (tx - ix) - 6
+                ctx.save()
+                ctx.rectangle(tx, iy, max_tw, item_h)
+                ctx.clip()
+                font_fam = "Noto Sans Medium" if is_sel else "Noto Sans"
+                ctx.select_font_face(font_fam, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+                ctx.set_source_rgb(*(sel_col if is_sel else item_col))
+                ctx.set_font_size(19)
+                ext = ctx.font_extents()
+                ctx.move_to(tx, iy + (item_h + ext[0] - ext[1]) / 2.0)
+                ctx.show_text(label)
+                ctx.restore()
+
+            if show_sb:
+                sb_x = inner_x + inner_w - 13
+                sb_y = inner_y + int(props.get("scrollbar_top_pad", "12"))
+                sb_h = inner_h - int(props.get("scrollbar_top_pad", "12")) - int(props.get("scrollbar_bottom_pad", "12"))
+                draw_9slice(ctx, props["scrollbar_frame"], sb_x, sb_y, 8, sb_h)
+                thumb_h = max(32, int(sb_h * (max_vis / len(entries))))
+                draw_9slice(ctx, props["scrollbar_thumb"], sb_x, sb_y, 8, thumb_h)
+
+        elif ctype == "progress_bar":
+            draw_9slice(ctx, props["bar_style"], x, y, cw, ch)
+            frac = max(0.05, min(1.0, (timeout_max - timeout_sec) / float(timeout_max)))
+            draw_9slice(ctx, props["highlight_style"], x, y, int(cw * frac), ch)
+
+        elif ctype == "label":
+            text = props.get("text", "")
+            if props.get("id") == "__timeout__":
+                text = text.replace("%d", str(timeout_sec))
+            font_name = props.get("font", "Noto Sans Regular 14")
+            size = int(font_name.split()[-1])
+            fam = "Noto Sans Light" if "Light" in font_name else "Noto Sans"
+            ctx.select_font_face(fam, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+            ctx.set_font_size(size)
+            ctx.set_source_rgb(*hex_rgb(props.get("color", "#B7C1DA")))
+            ctx.move_to(x, y + size + 2)
+            ctx.show_text(text)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     surf.write_to_png(str(out_path))
     print(f"Rendered {out_path} ({w}x{h})")
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Render static GRUB 2 theme preview.")
+    parser.add_argument("--preset", type=Path, default=None, help="Specific theme.txt preset path")
+    parser.add_argument("--background", type=Path, default=None, help="Specific PNG background path")
+    parser.add_argument("--output", type=Path, default=None, help="Output PNG path")
+    parser.add_argument("--width", type=int, default=1920)
+    parser.add_argument("--height", type=int, default=1080)
+    args = parser.parse_args()
+
     standard_entries = [
         ("arch", "Arch Linux"),
         ("submenu", "Advanced options for Arch Linux"),
@@ -237,8 +261,18 @@ def main() -> None:
         ("ubuntu", "Ubuntu 24.04 LTS"),
         ("efi", "UEFI Firmware Settings"),
     ]
-    render_scene(PREVIEWS / "preview.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7, timeout_max=10)
-    render_scene(PREVIEWS / "preview-1280x720.png", 1280, 720, standard_entries, selected_idx=2, timeout_sec=4, timeout_max=10)
+
+    if args.output:
+        preset = args.preset or (THEME / "theme.txt")
+        bg = args.background or (THEME / "background.png")
+        render_from_preset(preset, bg, args.output, args.width, args.height, standard_entries, selected_idx=0)
+        return
+
+    PREVIEWS.mkdir(parents=True, exist_ok=True)
+    default_preset = THEME / "theme.txt"
+    default_bg = THEME / "background.png"
+    render_from_preset(default_preset, default_bg, PREVIEWS / "preview.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7)
+    render_from_preset(THEME / "presets" / "tokyo.txt", default_bg, PREVIEWS / "preview-1280x720.png", 1280, 720, standard_entries, selected_idx=2, timeout_sec=4)
 
     long_entries = [
         ("debian", "Debian GNU/Linux 12 (bookworm) — Linux 6.1.0-28-amd64"),
@@ -254,7 +288,7 @@ def main() -> None:
         ("restart", "System Restart"),
         ("shutdown", "System Shutdown"),
     ]
-    render_scene(PREVIEWS / "preview-long-names.png", 1920, 1080, long_entries, selected_idx=3, timeout_sec=5, timeout_max=10)
+    render_from_preset(default_preset, default_bg, PREVIEWS / "preview-long-names.png", 1920, 1080, long_entries, selected_idx=3, timeout_sec=5)
 
 
 if __name__ == "__main__":

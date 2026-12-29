@@ -1,21 +1,17 @@
-# Kimi no Na wa — A Cinematic GRUB 2 Theme
-# Native GRUB gfxmenu theme configuration (GNU GRUB 2.04-2.16+)
-# All paths are relative to the directory containing this file.
-# Note: Only integer percentages and pixel offsets are used for maximum
-# compatibility with GRUB's theme_loader.c dimension parser.
+# Kimi no Na wa — Minimal Cinema GRUB 2 Theme (Default / Fallback Layout)
+# Designed so authentic user-supplied film stills (Tokyo, sky, comet) remain
+# the unmistakable protagonist. Integer percentages only for GRUB theme_loader.c.
 
-# Global theme properties
 title-text: ""
 title-font: "Noto Serif Regular 26"
-title-color: "#F2F5FF"
+title-color: "#F5F7FF"
 
 desktop-image: "background.png"
 desktop-image-scale-method: "crop"
 desktop-image-h-align: "center"
 desktop-image-v-align: "center"
-desktop-color: "#070B1E"
+desktop-color: "#060916"
 
-# Terminal window (used when pressing 'c' for console or 'e' to edit an entry)
 terminal-font: "Liberation Mono Regular 14"
 terminal-box: "elements/terminal_*.png"
 terminal-border: "14"
@@ -24,33 +20,33 @@ terminal-top: "12%"
 terminal-width: "84%"
 terminal-height: "76%"
 
-# Minimalist cinematic title lockup (760x140 PNG; 36% x 12% preserves ~16:9 ratio)
+# Discreet theatrical title lockup (680x108 PNG; 32% x 9% preserves ~16:9 ratio)
 + image {
-    left = 7%
-    top = 9%
-    width = 36%
-    height = 12%
+    left = 6%
+    top = 12%
+    width = 32%
+    height = 9%
     file = "elements/header.png"
 }
 
-# Interactive boot menu (preserves and renders all real entries from grub.cfg)
+# Sleek, minimal floating boot menu leaving the right 58% completely open
 + boot_menu {
-    left = 7%
-    top = 24%
-    width = 40%
-    height = 51%
+    left = 6%
+    top = 26%
+    width = 36%
+    height = 48%
 
     item_font = "Noto Sans Regular 19"
     selected_item_font = "Noto Sans Medium Regular 19"
-    item_color = "#C8D2EE"
+    item_color = "#D6DDF0"
     selected_item_color = "#FFFFFF"
 
     icon_width = 24
     icon_height = 24
-    item_height = 46
-    item_padding = 16
-    item_icon_space = 14
-    item_spacing = 6
+    item_height = 42
+    item_padding = 14
+    item_icon_space = 13
+    item_spacing = 5
 
     menu_pixmap_style = "elements/menu_*.png"
     selected_item_pixmap_style = "elements/select_*.png"
@@ -65,13 +61,13 @@ terminal-height: "76%"
     scrollbar_bottom_pad = 12
 }
 
-# Subtle horizontal comet countdown bar
+# Ultra-slim countdown hairline
 + progress_bar {
     id = "__timeout__"
-    left = 7%+2
+    left = 6%+2
     top = 79%
-    width = 40%-4
-    height = 6
+    width = 36%-4
+    height = 4
 
     bar_style = "elements/progress_bar_*.png"
     highlight_style = "elements/progress_hl_*.png"
@@ -79,27 +75,25 @@ terminal-height: "76%"
     text = ""
 }
 
-# Dynamic countdown status text (hidden automatically when user presses a key)
 + label {
     id = "__timeout__"
-    left = 7%+2
+    left = 6%+2
     top = 81%
-    width = 40%
-    height = 24
+    width = 36%
+    height = 22
     align = "left"
     font = "Noto Sans Light Regular 14"
-    color = "#9BA8CE"
+    color = "#B7C1DA"
     text = "Booting default entry in %d seconds"
 }
 
-# Quiet keybinding legend along bottom edge (ASCII + middot for 100% font safety)
 + label {
-    left = 7%+2
-    top = 91%
+    left = 6%+2
+    top = 92%
     width = 50%
-    height = 22
+    height = 20
     align = "left"
     font = "Noto Sans Meta Regular 13"
-    color = "#8694BD"
+    color = "#96A2C2"
     text = "Up / Down  Select    ·    Enter  Boot    ·    e  Edit    ·    c  Console"
 }

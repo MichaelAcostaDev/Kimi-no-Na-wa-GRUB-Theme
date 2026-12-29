@@ -1,0 +1,99 @@
+# Kimi no Na wa — Minimal Cinema GRUB 2 Theme (Default / Fallback Layout)
+# Designed so authentic user-supplied film stills (Tokyo, sky, comet) remain
+# the unmistakable protagonist. Integer percentages only for GRUB theme_loader.c.
+
+title-text: ""
+title-font: "Noto Serif Regular 26"
+title-color: "#F5F7FF"
+
+desktop-image: "background.png"
+desktop-image-scale-method: "crop"
+desktop-image-h-align: "center"
+desktop-image-v-align: "center"
+desktop-color: "#060916"
+
+terminal-font: "Liberation Mono Regular 14"
+terminal-box: "elements/terminal_*.png"
+terminal-border: "14"
+terminal-left: "8%"
+terminal-top: "12%"
+terminal-width: "84%"
+terminal-height: "76%"
+
+# Discreet theatrical title lockup (680x108 PNG; 32% x 9% preserves ~16:9 ratio)
++ image {
+    left = 6%
+    top = 12%
+    width = 32%
+    height = 9%
+    file = "elements/header.png"
+}
+
+# Sleek, minimal floating boot menu leaving the right 58% completely open
++ boot_menu {
+    left = 6%
+    top = 26%
+    width = 36%
+    height = 48%
+
+    item_font = "Noto Sans Regular 19"
+    selected_item_font = "Noto Sans Medium Regular 19"
+    item_color = "#D6DDF0"
+    selected_item_color = "#FFFFFF"
+
+    icon_width = 24
+    icon_height = 24
+    item_height = 42
+    item_padding = 14
+    item_icon_space = 13
+    item_spacing = 5
+
+    menu_pixmap_style = "elements/menu_*.png"
+    selected_item_pixmap_style = "elements/select_*.png"
+
+    scrollbar = true
+    scrollbar_slice = "center"
+    scrollbar_frame = "elements/scrollbar_frame_*.png"
+    scrollbar_thumb = "elements/scrollbar_thumb_*.png"
+    scrollbar_thumb_overlay = true
+    scrollbar_right_pad = 6
+    scrollbar_top_pad = 12
+    scrollbar_bottom_pad = 12
+}
+
+# Ultra-slim countdown hairline
++ progress_bar {
+    id = "__timeout__"
+    left = 6%+2
+    top = 79%
+    width = 36%-4
+    height = 4
+
+    bar_style = "elements/progress_bar_*.png"
+    highlight_style = "elements/progress_hl_*.png"
+    highlight_overlay = true
+    text = ""
+}
+
++ label {
+    id = "__timeout__"
+    left = 6%+2
+    top = 81%
+    width = 36%
+    height = 22
+    align = "left"
+    font = "Noto Sans Light Regular 14"
+    color = "#B7C1DA"
+    text = "Booting default entry in %d seconds"
+}
+
++ label {
+    left = 6%+2
+    top = 92%
+    width = 50%
+    height = 20
+    align = "left"
+    font = "Noto Sans Meta Regular 13"
+    color = "#96A2C2"
+    text = "Up / Down  Select    ·    Enter  Boot    ·    e  Edit    ·    c  Console"
+}

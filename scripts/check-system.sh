@@ -131,6 +131,22 @@ else
     FAILURES=$((FAILURES + 1))
 fi
 
+# 9. Report imported local film scenes (optional, gitignored)
+LOCAL_PROC="${KIMI_PROJECT_ROOT}/local-assets/processed"
+FOUND_SCENES=()
+for s in tokyo sky comet; do
+    if [[ -f "${LOCAL_PROC}/${s}-1920x1080.png" || -f "${LOCAL_PROC}/${s}-1280x720.png" ]]; then
+        FOUND_SCENES+=("$s")
+    fi
+done
+if [[ "${#FOUND_SCENES[@]}" -gt 0 ]]; then
+    log_ok "Imported local film scene(s) detected: ${FOUND_SCENES[*]}"
+else
+    log_warn "No local film scenes imported yet (fallback slate will be used by default)."
+    log_warn "To use authentic Your Name Tokyo/sky stills locally, see local-assets/README.md"
+    WARNINGS=$((WARNINGS + 1))
+fi
+
 # Summary
 log_header "Summary"
 if [[ "$FAILURES" -gt 0 ]]; then

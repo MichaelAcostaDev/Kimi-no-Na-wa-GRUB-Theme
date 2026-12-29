@@ -2,16 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - 2026-12-28
+
+### Changed — Cinematic Visual Overhaul & Copyright Hygiene
+- **Removed** AI-generated background imagery from the public repository (`theme/background.png` and `theme/backgrounds/twilight-*.png`).
+- **Redesigned** all GRUB UI elements (`scripts/build-assets.py`) to be ultra-minimal, discreet, and cinema-grade so authentic Tokyo and sky film stills remain the unmistakable protagonist (lighter translucent scrim, 2px *kumihimo*-inspired selection hairline, 3px countdown bar, compact theatrical title lockup).
+- **Added** deterministic, non-AI twilight celestial fallback canvas (`theme/background.png`) so the repository stays cleanly installable even before local stills are imported.
+- **Added** scene-tuned GRUB 2 layout presets under `theme/presets/`: `tokyo.txt`, `sky.txt`, and `fallback.txt`.
+- **Added** full gitignored local film asset workflow: `local-assets/` structure (`tokyo/`, `sky/`, `comet/`, `processed/`), `config/scenes.example.conf`, `.gitignore` copyright guards, and `scripts/import-scene.py` (ImageMagick optimizer, aspect crop, optional subtle readability scrim, gitignored provenance log, and automatic `previews/local/` rendering).
+- **Updated** `scripts/install.sh` with `--scene auto|fallback|tokyo|sky|comet` support and `scripts/check-system.sh` with local scene detection.
+- **Updated** `scripts/render-preview.py` to support arbitrary `--preset` / `--background` / `--output` renders.
+- **Updated** `tests/validate.py` to validate all 4 presets, `.gitignore` copyright guards, end-to-end `import-scene.py` processing, and preset switching alongside Arch/Ubuntu/Fedora mock-root lifecycle tests.
+- **Added** verified copyright, Wikimedia evaluation, and official sourcing report in `docs/ASSET_SOURCES.md`.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added
-- Native GRUB 2 theme (`theme/theme.txt`) inspired by *Your Name (Kimi no Na wa)*.
-- Original twilight splitting-comet background artwork (`1920x1080` opaque RGB PNG, plus `1280x720` and `2560x1440` variants).
-- Six custom `grub-mkfont` PFF2 bitmap fonts placed at the theme root for automatic `00_header` loading.
-- 64 crisp Cairo-rendered 9-slice UI assets (`elements/`) including translucent glass menu frame, twilight-rose-to-cyan selected pill, slim comet progress bar, hairline scrollbar, terminal box, and minimal header lockup.
-- 25 unified minimalist OS and firmware icons (`icons/`, real PNG copies with zero symlinks for FAT32/ESP safety).
-- Shared Bash helper library (`scripts/lib/common.sh`) with actual-filesystem GRUB detection, EFI stub wrapper protection (Fedora 34+), atomic `/etc/default/grub` updates, and SHA-256 backup helpers.
-- Automated scripts: `check-system.sh`, `install.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`.
-- Reproducible asset generator (`scripts/build-assets.py`) and static preview renderer (`scripts/render-preview.py`).
-- Static and mock-root end-to-end validation suite (`tests/validate.py`).
-- Complete documentation under `docs/` (`ARCHITECTURE.md`, `INSTALLATION.md`, `COMPATIBILITY.md`, `TROUBLESHOOTING.md`).
+- Initial native GRUB 2 theme implementation, modular cross-distro Bash scripts (`install.sh`, `uninstall.sh`, `backup.sh`, `restore.sh`, `check-system.sh`, `lib/common.sh`), PFF2 bitmap fonts, 25 minimalist OS/firmware icons, documentation, and mock-root validation suite.
