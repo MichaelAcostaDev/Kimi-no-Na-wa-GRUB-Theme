@@ -42,7 +42,7 @@ fi
 ### B. `theme_loader.c` requires integer percentages
 GRUB's geometry parser handles `p%`, `x`, and `p%+x` / `p%-x` using integer arithmetic (`grub_signed_to_fixed(num)`). Floating-point percentages such as `6.5%` are invalid.
 
-**Our decision:** Use strictly integer percentages and pixel offsets across `theme/theme.txt` (`left = 7%`, `top = 9%`, `width = 36%`, `height = 12%`, `left = 7%+2`, `width = 40%-4`), enforced automatically by `tests/validate.py`.
+**Our decision:** Use strictly integer percentages and pixel offsets across `theme/theme.txt` (`left = 7%`, `top = 9%`, `width = 36%`, `height = 12%`, `left = 7%+2`, `width = 40%-4`), enforced automatically by `tests/validate.sh`.
 
 ### C. Fedora 34+ EFI wrapper stubs
 On modern Fedora/RHEL UEFI systems, `/boot/efi/EFI/fedora/grub.cfg` is a tiny stub containing `search --no-floppy` and `configfile $prefix/grub.cfg` pointing to `/boot/grub2/grub.cfg`. Overwriting that stub breaks booting.
@@ -63,6 +63,6 @@ On modern Fedora/RHEL UEFI systems, `/boot/efi/EFI/fedora/grub.cfg` is a tiny st
 ## 4. Script Architecture & Safety Guarantees
 
 - **Single shared library:** `scripts/lib/common.sh` centralizes logging, OS/boot-mode/Secure Boot detection, GRUB path & module probing, safe atomic key edits, SHA-256 checksums, and manifest parsing (without `source`/`eval` of untrusted data).
-- **Image library:** `theme/elements/Themes/` contains the specifically authorized bundled stills plus the optional drop folder for additional user images. `scripts/lib/photo-picker.sh` displays cover-cropped, terminal-width-aware thumbnails using the install crop gravity; `scripts/process-background.sh` discovers JPEG/PNG/WebP files and cover-crops the chosen still using ImageMagick. `install.sh` copies only the opaque RGB PNG to the GRUB theme and never copies the source library into `/boot`. The install, image selection, conversion, and advanced scene-import flows are Bash; Python/Cairo generates design mockups, while `scripts/preview-grub.sh` boots the actual theme in QEMU for exact framebuffer review.
+- **Image library:** `theme/elements/Themes/` contains the specifically authorized bundled stills plus the optional drop folder for additional user images. `scripts/lib/photo-picker.sh` displays terminal-native or high-quality ANSI previews using the install crop gravity; `scripts/process-background.sh` discovers JPEG/PNG/WebP files and cover-crops the chosen still using ImageMagick. `install.sh` copies only the opaque RGB PNG to the GRUB theme and never copies the source library into `/boot`. The install, image selection, conversion, asset generation, validation, and scene-import flows are Shell-based; `scripts/preview-grub.sh` boots the actual theme in QEMU for exact framebuffer review.
 - **Idempotency & surgical rollback:** `install.sh` saves a timestamped backup *before* touching anything, stages files atomically, verifies the generated `grub.cfg`, records the pre-install `GRUB_THEME` in `/var/lib/kimi-no-na-wa-grub/install-manifest.env`, and automatically rolls back if `mkconfig` fails.
-- **Testable without root:** `KIMI_ROOT_PREFIX` and `KIMI_MOCK_MKCONFIG` let `tests/validate.py` execute real install, idempotent re-install, uninstall, and corrupted-backup refusal scenarios against simulated Arch, Ubuntu, and Fedora trees.
+- **Testable without root:** `KIMI_ROOT_PREFIX` and `KIMI_MOCK_MKCONFIG` let `tests/validate.sh` exercise install dry-runs and isolated mock-root workflows against simulated Linux trees.

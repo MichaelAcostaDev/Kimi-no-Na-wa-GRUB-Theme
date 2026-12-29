@@ -54,13 +54,11 @@ Then re-run `sudo ./scripts/install.sh`. Crop, resolution, and optional scrim de
 ### Local photographic preview
 
 ```bash
-python3 scripts/render-preview.py --local
-python3 scripts/render-preview.py --local --image 2
-python3 scripts/render-preview.py --local --image 'favorite scene.png'
-python3 scripts/render-preview.py --local --output-dir /tmp/kimi-previews
+./scripts/preview-grub.sh --preset tokyo --resolution 1280x720 --terminal
+./scripts/preview-grub.sh --preset sky --background 'favorite scene.jpg' --resolution 1280x720
 ```
 
-The Cairo mockup command discovers the same files in `theme/elements/Themes/`, processes the selected image through the installer conversion pipeline, and writes menu and long-name mockups at 1920×1080 and 1280×720 under gitignored `previews/local/`. It does not modify source images; generated local previews are not committed. For an exact GRUB framebuffer and countdown preview, use `scripts/preview-grub.sh` as described in the compatibility guide.
+The preview boots the real theme and photographed background in QEMU. It does not modify source images; generated local captures can be stored outside the repository. Add the `--animation` option to capture native countdown frames.
 
 ### What the installer never does
 

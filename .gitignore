@@ -38,9 +38,7 @@ previews/local/
 theme/background.local.png
 theme/backgrounds/*.local.png
 
-# Python & OS clutter
-__pycache__/
-*.py[cod]
+# OS and temporary clutter
 .DS_Store
 Thumbs.db
 

@@ -43,9 +43,9 @@ For additional personal stills, obtain high-resolution images from sources you a
 
 | Asset | Source / Generation | License |
 |---|---|---|
-| `theme/background.png` | Deterministic Cairo geometric fallback slate (`scripts/build-assets.py`, zero AI) | MIT |
+| `theme/background.png` | Checked-in deterministic fallback slate | MIT |
 | `theme/elements/Themes/*.jpg` | Explicitly allowlisted stills bundled for this project | Separate authorization; not covered by MIT |
-| `theme/elements/*.png` | Original minimal 9-slice UI panels & header lockup (`scripts/build-assets.py`) | MIT |
-| `theme/icons/*.png` | Original minimalist geometric OS/firmware icons (`scripts/build-assets.py`) | MIT |
+| `theme/elements/*.png` | Original minimal 9-slice UI panels & header lockup | MIT |
+| `theme/icons/*.png` | Original minimalist geometric OS/firmware icons | MIT |
 | `theme/*.pf2` | Converted from Noto Sans, Noto Serif, Liberation Mono via `grub-mkfont` | SIL OFL 1.1 |
 | `theme/presets/*.txt` & `theme/theme.txt` | Original GRUB 2 theme configurations | MIT |
