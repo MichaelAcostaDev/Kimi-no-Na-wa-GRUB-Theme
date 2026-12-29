@@ -22,11 +22,11 @@ SOFTWARE.
 
 ---
 Asset Notes:
-- theme/background.png is a deterministic, non-AI Cairo geometric fallback
-  slate. No AI-generated illustrations or copyrighted film frames are
+- theme/background.png is a deterministic, non-AI fallback slate. No
+  AI-generated illustrations or copyrighted film frames are
   included or redistributed in this repository.
 - theme/elements/*.png and theme/icons/*.png are original minimalist vector
-  assets rendered via scripts/build-assets.py.
+  assets shipped directly in the repository.
 - theme/*.pf2 fonts are converted from Noto Sans, Noto Serif, and Liberation
   Mono under their respective open-source licenses (SIL OFL 1.1).
 - Authentic Your Name (Kimi no Na wa) stills are copyrighted by

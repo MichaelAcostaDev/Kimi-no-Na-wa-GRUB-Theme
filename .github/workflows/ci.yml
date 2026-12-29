@@ -15,33 +15,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install test dependencies
+      - name: Install Shell test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick python3-cairo
-
-      - name: Verify Python syntax
-        run: python3 -m compileall -q scripts tests
+          sudo apt-get install -y imagemagick shellcheck
 
       - name: Verify Bash syntax
-        run: bash -n scripts/*.sh scripts/lib/*.sh
+        run: bash -n scripts/*.sh scripts/lib/*.sh tests/*.sh
 
-      - name: Run release validation suite
-        run: python3 tests/validate.py
+      - name: Run Shell-native validation
+        run: ./tests/validate.sh
 
-      - name: Regenerate public previews
-        run: python3 scripts/render-preview.py
-
-      - name: Upload previews
-        uses: actions/upload-artifact@v4
-        with:
-          name: public-previews
-          path: previews/*.png
-          if-no-files-found: error
+      - name: Run ShellCheck
+        run: shellcheck scripts/*.sh scripts/lib/*.sh tests/*.sh
 
   grub-smoke:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
@@ -50,18 +39,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y grub-common grub-pc-bin grub-rescue-pc qemu-system-x86 xorriso mtools socat imagemagick
 
-      - name: Capture actual GRUB menu and countdown
+      - name: Capture and regenerate actual GRUB previews
         run: |
           set -e
-          mkdir -p build
-          ./scripts/preview-grub.sh --preset fallback --resolution 1280x720 \
-            --output build/grub-real.png --animation build/grub-countdown.gif
+          mkdir -p previews
+          ./scripts/render-preview.sh --preset fallback --resolution 1280x720 \
+            --output previews/preview.png --animation previews/grub-countdown.gif
 
       - name: Upload actual GRUB previews
         uses: actions/upload-artifact@v4
         with:
           name: grub-real-framebuffer
           path: |
-            build/grub-real.png
-            build/grub-countdown.gif
+            previews/preview.png
+            previews/grub-countdown.gif
           if-no-files-found: error
