@@ -137,8 +137,9 @@ lib_list="$(python3 "$KIMI_PROCESS_PY" --list --library "$KIMI_LIBRARY_DIR" 2>/d
 if [[ -n "$lib_list" ]]; then
     lib_count="$(printf "%s\n" "$lib_list" | grep -c . || true)"
     log_ok "Personal image library: ${lib_count} file(s) in ${KIMI_LIBRARY_DIR}"
-    while IFS='|' read -r idx path name preset rest; do
+    while IFS=$'\t' read -r idx path name preset rest; do
         [[ -n "$idx" ]] || continue
+        [[ "${rest:-}" == unreadable:* ]] && continue
         printf "  %s) %s\n" "$idx" "$name"
     done <<< "$lib_list"
 else

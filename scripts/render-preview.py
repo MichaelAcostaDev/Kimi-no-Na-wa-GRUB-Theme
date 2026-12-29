@@ -18,7 +18,9 @@ For live GRUB VM testing, use grub2-theme-preview or QEMU (docs/COMPATIBILITY.md
 from __future__ import annotations
 
 import argparse
+import math
 import re
+import tempfile
 from pathlib import Path
 import cairo
 
@@ -129,6 +131,52 @@ def draw_9slice(
 def hex_rgb(color: str) -> tuple[float, float, float]:
     c = color.lstrip("#")
     return tuple(int(c[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
+
+
+def create_synthetic_background(path: Path, w: int, h: int, variant: str) -> None:
+    """Create a deterministic, clearly synthetic public-preview background."""
+    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
+    ctx = cairo.Context(surf)
+
+    palettes = {
+        "tokyo": ((0.055, 0.080, 0.150), (0.42, 0.44, 0.58), (0.92, 0.58, 0.54)),
+        "sky": ((0.055, 0.095, 0.205), (0.34, 0.48, 0.68), (0.96, 0.70, 0.48)),
+        "fallback": ((0.035, 0.045, 0.105), (0.16, 0.22, 0.42), (0.58, 0.48, 0.70)),
+    }
+    top, middle, horizon = palettes[variant]
+    grad = cairo.LinearGradient(0, 0, 0, h)
+    grad.add_color_stop_rgb(0.0, *top)
+    grad.add_color_stop_rgb(0.58, *middle)
+    grad.add_color_stop_rgb(1.0, *horizon)
+    ctx.set_source(grad)
+    ctx.paint()
+
+    # Minimal geometric clouds, city skyline, or comet arcs; never a film frame.
+    if variant == "tokyo":
+        ctx.set_source_rgba(0.10, 0.12, 0.20, 0.70)
+        buildings = ((0.62, 0.52, 0.09), (0.72, 0.38, 0.11), (0.84, 0.48, 0.07), (0.92, 0.43, 0.10))
+        for bx, bh, bw in buildings:
+            ctx.rectangle(bx * w, h * (1.0 - bh), bw * w, h * bh)
+            ctx.fill()
+    elif variant == "sky":
+        ctx.set_source_rgba(0.78, 0.86, 0.98, 0.30)
+        for i in range(9):
+            cx = w * (0.18 + i * 0.085)
+            cy = h * (0.22 + (i % 3) * 0.09)
+            ctx.arc(cx, cy, w * 0.035, 0, 2 * math.pi)
+            ctx.fill()
+        ctx.set_line_width(max(2, w // 640))
+        ctx.set_source_rgba(0.97, 0.78, 0.58, 0.65)
+        ctx.move_to(w * 0.16, h * 0.82)
+        ctx.curve_to(w * 0.38, h * 0.55, w * 0.58, h * 0.35, w * 0.82, h * 0.16)
+        ctx.stroke()
+    else:
+        ctx.set_source_rgba(0.76, 0.68, 0.92, 0.16)
+        ctx.arc(w * 0.82, h * 0.25, w * 0.12, 0, 2 * math.pi)
+        ctx.fill()
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    surf.write_to_png(str(path))
 
 
 def render_from_preset(
@@ -269,26 +317,37 @@ def main() -> None:
         return
 
     PREVIEWS.mkdir(parents=True, exist_ok=True)
-    default_preset = THEME / "theme.txt"
-    default_bg = THEME / "background.png"
-    render_from_preset(default_preset, default_bg, PREVIEWS / "preview.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7)
-    render_from_preset(THEME / "presets" / "tokyo.txt", default_bg, PREVIEWS / "preview-1280x720.png", 1280, 720, standard_entries, selected_idx=2, timeout_sec=4)
+    with tempfile.TemporaryDirectory(prefix="kimi-preview-") as td:
+        temp = Path(td)
+        synthetic = {
+            "fallback": temp / "fallback.png",
+            "tokyo": temp / "tokyo.png",
+            "sky": temp / "sky.png",
+        }
+        for variant, path in synthetic.items():
+            create_synthetic_background(path, 1920, 1080, variant)
 
-    long_entries = [
-        ("debian", "Debian GNU/Linux 12 (bookworm) — Linux 6.1.0-28-amd64"),
-        ("recovery", "Debian GNU/Linux, with Linux 6.1.0-28-amd64 (recovery mode)"),
-        ("linuxmint", "Linux Mint 22 Wilma — Cinnamon Edition"),
-        ("manjaro", "Manjaro Linux (Kernel: 6.12.4-1-MANJARO x64)"),
-        ("opensuse", "openSUSE Tumbleweed (Snapshot 20261220, Btrfs)"),
-        ("endeavouros", "EndeavourOS Linux (dracut initramfs)"),
-        ("nixos", "NixOS 24.11 Vicuña (Generation 142)"),
-        ("windows", "Windows Boot Manager (on /dev/nvme0n1p1)"),
-        ("memtest", "Memory test (memtest86+x64.efi)"),
-        ("efi", "UEFI Firmware Settings"),
-        ("restart", "System Restart"),
-        ("shutdown", "System Shutdown"),
-    ]
-    render_from_preset(default_preset, default_bg, PREVIEWS / "preview-long-names.png", 1920, 1080, long_entries, selected_idx=3, timeout_sec=5)
+        render_from_preset(THEME / "presets" / "fallback.txt", synthetic["fallback"], PREVIEWS / "preview.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7)
+        render_from_preset(THEME / "presets" / "tokyo.txt", synthetic["tokyo"], PREVIEWS / "preview-1280x720.png", 1280, 720, standard_entries, selected_idx=2, timeout_sec=4)
+        render_from_preset(THEME / "presets" / "tokyo.txt", synthetic["tokyo"], PREVIEWS / "preview-tokyo.png", 1920, 1080, standard_entries, selected_idx=1, timeout_sec=6)
+        render_from_preset(THEME / "presets" / "sky.txt", synthetic["sky"], PREVIEWS / "preview-sky.png", 1920, 1080, standard_entries, selected_idx=4, timeout_sec=6)
+        render_from_preset(THEME / "presets" / "fallback.txt", synthetic["fallback"], PREVIEWS / "preview-fallback.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7)
+
+        long_entries = [
+            ("debian", "Debian GNU/Linux 12 (bookworm) — Linux 6.1.0-28-amd64"),
+            ("recovery", "Debian GNU/Linux, with Linux 6.1.0-28-amd64 (recovery mode)"),
+            ("linuxmint", "Linux Mint 22 Wilma — Cinnamon Edition"),
+            ("manjaro", "Manjaro Linux (Kernel: 6.12.4-1-MANJARO x64)"),
+            ("opensuse", "openSUSE Tumbleweed (Snapshot 20261220, Btrfs)"),
+            ("endeavouros", "EndeavourOS Linux (dracut initramfs)"),
+            ("nixos", "NixOS 24.11 Vicuña (Generation 142)"),
+            ("windows", "Windows Boot Manager (on /dev/nvme0n1p1)"),
+            ("memtest", "Memory test (memtest86+x64.efi)"),
+            ("efi", "UEFI Firmware Settings"),
+            ("restart", "System Restart"),
+            ("shutdown", "System Shutdown"),
+        ]
+        render_from_preset(THEME / "theme.txt", synthetic["fallback"], PREVIEWS / "preview-long-names.png", 1920, 1080, long_entries, selected_idx=3, timeout_sec=5)
 
 
 if __name__ == "__main__":

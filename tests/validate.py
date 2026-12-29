@@ -453,6 +453,65 @@ def test_mock_lifecycle(distro_id: str, grub_subdir: str, use_efi_stub: bool = F
     print(f"[ OK ] Mock lifecycle passed: {label}")
 
 
+def validate_preview_set() -> None:
+    print("[TEST] Verifying publication preview set...")
+    required = (
+        "preview.png",
+        "preview-1280x720.png",
+        "preview-long-names.png",
+        "preview-tokyo.png",
+        "preview-sky.png",
+        "preview-fallback.png",
+        "real-grub-qemu.png",
+    )
+    for name in required:
+        path = ROOT / "previews" / name
+        assert path.is_file() and path.stat().st_size > 0, f"Missing public preview: {name}"
+    print("[ OK ] Required synthetic preview set and real-GRUB capture exist.")
+
+
+def validate_executable_permissions() -> None:
+    print("[TEST] Verifying script executable permissions...")
+    for path in sorted(SCRIPTS.rglob("*.sh")):
+        assert os.access(path, os.X_OK), f"Shell script is not executable: {path}"
+    for path in (SCRIPTS / "install.sh", SCRIPTS / "uninstall.sh", SCRIPTS / "backup.sh", SCRIPTS / "restore.sh"):
+        assert os.access(path, os.X_OK), f"Required script is not executable: {path}"
+    print("[ OK ] Shell script executable permissions verified.")
+
+
+def test_pillow_backend() -> None:
+    print("[TEST] Verifying Pillow backend conversion...")
+    try:
+        from PIL import Image
+    except ImportError:
+        raise AssertionError("Pillow is required in the validation environment")
+
+    sys.path.insert(0, str(SCRIPTS / "lib"))
+    import image_library
+
+    with tempfile.TemporaryDirectory(prefix="kimi-pillow-test-") as td:
+        folder = Path(td)
+        src = folder / "Pillow Special Image.JPG"
+        dest = folder / "processed.png"
+        with Image.new("RGB", (640, 360), (18, 42, 91)) as im:
+            im.save(src, format="JPEG")
+
+        original = image_library.magick_bin
+        try:
+            image_library.magick_bin = lambda: None
+            process = image_library.process_image(src, dest, 1280, 720, "center", "none")
+        finally:
+            image_library.magick_bin = original
+
+        assert process == dest
+        assert dest.is_file()
+        assert dest.read_bytes()[25] == 2
+        with Image.open(dest) as im:
+            assert im.size == (1280, 720)
+            assert im.mode == "RGB"
+    print("[ OK ] Pillow backend conversion passed.")
+
+
 def git_ignored(relpath: str) -> bool:
     chk = subprocess.run(["git", "check-ignore", "-q", relpath], cwd=str(ROOT))
     return chk.returncode == 0
@@ -497,7 +556,7 @@ def test_image_library_workflow() -> None:
         originals: list[Path] = []
         colors = ("#1a2744", "#c4788c", "#f2c078", "#6ea8d9", "#2b1d4a")
         names = (
-            "tokyo-01.jpg",
+            "tokyo-01.JPG",
             "sky 02.jpg",
             "comet-01.png",
             "favorite-scene.webp",
@@ -516,6 +575,10 @@ def test_image_library_workflow() -> None:
             originals.append(dest)
             original_bytes = dest.read_bytes()
 
+        (lib / ".hidden.jpg").write_bytes(b"hidden")
+        (lib / "notes.txt").write_text("unsupported", encoding="utf-8")
+        (lib / "invalid.png").write_bytes(b"not a png")
+
         env = os.environ.copy()
         env["KIMI_LIBRARY_DIR"] = str(lib)
         env["KIMI_GENERATED_DIR"] = str(gen)
@@ -529,8 +592,9 @@ def test_image_library_workflow() -> None:
         )
         assert listed.returncode == 0, listed.stderr
         lines = [ln for ln in listed.stdout.splitlines() if ln.strip()]
-        assert len(lines) == 5, f"Expected 5 discovered images, got {len(lines)}:\n{listed.stdout}"
+        assert len(lines) == 6, f"Expected 5 usable plus 1 unreadable record, got {len(lines)}:\n{listed.stdout}"
         assert "sky 02.jpg" in listed.stdout
+        assert "invalid.png" in listed.stdout
         assert "favorite-scene.webp" in listed.stdout
 
         space_src = lib / "sky 02.jpg"
@@ -648,6 +712,9 @@ def main() -> int:
     try:
         validate_theme_and_assets()
         validate_bash_syntax()
+        validate_preview_set()
+        validate_executable_permissions()
+        test_pillow_backend()
         test_image_library_workflow()
         test_library_mock_install()
         test_mock_lifecycle("arch", "/boot/grub", use_efi_stub=False)

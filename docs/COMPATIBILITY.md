@@ -33,11 +33,11 @@ When UEFI **Secure Boot** is enabled (common on Debian, Ubuntu, and Fedora with 
 
 | Resolution | Aspect Ratio | Included Variant | Notes |
 |---|---|---|---|
-| `1280x720` | 16:9 | `theme/backgrounds/twilight-1280x720.png` | Pass `--resolution 1280x720` for lighter `/boot` usage |
-| `1366x768` | ~16:9 | Uses default `background.png` | Clean proportional crop |
-| `1600x900` | 16:9 | Uses default `background.png` | Clean proportional fit |
-| `1920x1080` | 16:9 | `theme/background.png` (default) | Primary reference design resolution |
-| `2560x1440` | 16:9 | `theme/backgrounds/twilight-2560x1440.png` | Pass `--resolution 2560x1440` |
+| `1280x720` | 16:9 | Generated at install time | Pass `--resolution 1280x720` for lighter `/boot` usage |
+| `1366x768` | ~16:9 | Uses the selected processed PNG | Clean proportional crop |
+| `1600x900` | 16:9 | Uses the selected processed PNG | Clean proportional fit |
+| `1920x1080` | 16:9 | Generated at install time (default) | Primary reference design resolution |
+| `2560x1440` | 16:9 | Generated at install time | Pass `--resolution 2560x1440` |
 | `3840x2160` | 16:9 | Uses `2560x1440` or `1920x1080` | Bitmap `.pf2` fonts appear smaller at native 4K; `1920x1080` `GRUB_GFXMODE` is recommended for readability |
 
 ## Testing & Verification Status
@@ -49,10 +49,11 @@ When UEFI **Secure Boot** is enabled (common on Debian, Ubuntu, and Fedora with 
 - Bash syntax checks (`bash -n`) across all 6 shell scripts.
 - Image library discovery, JPEG/WebP→opaque RGB PNG conversion, numbered background selection, and mock-root install that does not copy original stills into `/boot`.
 - Isolated mock-root end-to-end tests covering Arch (`/boot/grub`), Ubuntu (`/boot/grub`), and Fedora (`/boot/grub2` + EFI stub wrapper): preflight, dry-run, install, idempotent re-install, unrelated edit preservation, uninstall, backup creation, restore, and corrupted SHA-256 refusal.
-- Visual layout renders (`previews/preview.png`, `preview-1280x720.png`, `preview-long-names.png`) generated from the actual assets and `theme.txt` geometry.
+- Public visual layout renders (`previews/preview.png`, `preview-1280x720.png`, `preview-long-names.png`, plus Tokyo/Sky/fallback variants) generated from synthetic backgrounds and the actual theme assets and `theme.txt` geometry. These are not film frames or real GRUB screenshots.
+- Actual GRUB framebuffer smoke capture: `previews/real-grub-qemu.png`, produced by booting the CI rescue ISO in headless QEMU and screendumping the framebuffer.
 
 ### Live VM Testing (Optional, Recommended Before Reboot)
-Live QEMU emulation (`qemu-system-x86_64`, `grub2-theme-preview`, `xorriso`, `mformat`) was not pre-installed in the authoring environment. On a machine with those packages installed, test the theme in a real GRUB 2 VM without rebooting:
+A real GRUB framebuffer screenshot requires the optional QEMU/grub-mkrescue environment and is not proven by static Cairo previews. The GitHub Actions workflow includes an optional `grub-smoke` job that builds a GRUB rescue ISO, boots it under headless QEMU, and requests a `grub-real.png` framebuffer capture. The job is advisory and does not replace review of a captured menu. On a local machine with those packages installed, test the theme in a real GRUB 2 VM without rebooting:
 
 ```bash
 # Example on Arch Linux:

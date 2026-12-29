@@ -2,13 +2,23 @@
 
 A native **GRUB 2** bootloader theme built around authentic stills from Makoto Shinkai's ***Your Name (Kimi no Na wa)*** — Tokyo cityscapes, *Katawaredoki* skies, and celestial compositions. You provide the images. The installer handles the rest.
 
-![Kimi no Na wa GRUB Theme — Minimal Fallback Slate Preview](previews/preview.png)
+![Kimi no Na wa GRUB Theme — static 1920x1080 preview](previews/preview.png)
 
-> **Honesty note:** *Your Name* is copyrighted (`©2016「君の名は。」製作委員会`). This repository does **not** redistribute film frames, IMDb stills, or promotional artwork, and it does **not** claim those images are freely licensed. Place stills you obtained for **personal local use** in `theme/elements/Themes/` (gitignored). The preview above is the bundled non-AI fallback slate used when the library is empty.
+> **Preview note:** these public images are reproducible synthetic/static layout samples, not *Your Name* frames or real GRUB screenshots. *Your Name* is copyrighted (`©2016「君の名は。」製作委員会`). This repository does **not** redistribute film frames, IMDb stills, or promotional artwork, and it does **not** claim those images are freely licensed. Place stills you obtained for **personal local use** in `theme/elements/Themes/` (gitignored).
 
-| Compact menu, sky preserved | Long entry names |
+| 1280×720 | Long boot entries |
 |:---:|:---:|
-| ![1280x720 preview](previews/preview-1280x720.png) | ![Long names preview](previews/preview-long-names.png) |
+| ![1280x720 synthetic preview](previews/preview-1280x720.png) | ![Long names synthetic preview](previews/preview-long-names.png) |
+
+| Tokyo preset | Sky preset | Fallback preset |
+|:---:|:---:|:---:|
+| ![Tokyo preset preview](previews/preview-tokyo.png) | ![Sky preset preview](previews/preview-sky.png) | ![Fallback preset preview](previews/preview-fallback.png) |
+
+**Actual GRUB rendering (smoke-tested in headless QEMU):**
+
+![Real GRUB rendering captured in QEMU](previews/real-grub-qemu.png)
+
+The image above is a framebuffer capture from the CI rescue ISO. It is not a static Cairo approximation or a film still.
 
 ---
 
@@ -136,7 +146,7 @@ Boot entries and unrelated `/etc/default/grub` keys are preserved. `grub.cfg` is
 - **No film stills ship in Git.** IMDb and disc captures stay on your machine; they are not a redistributable license.
 - **No animations.** GRUB is a static framebuffer. One background per installation.
 - **Secure Boot** may ignore custom `.pf2` fonts on some distros.
-- **Live boot testing** was not claimed here: automated checks cover conversion, selection, and mock-root install. For a real GRUB framebuffer, use `grub2-theme-preview` or reboot. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+- **Live boot testing:** static previews and mock-root tests are not proof of real framebuffer rendering. CI includes an optional GRUB rescue ISO/QEMU smoke job, but no real boot or screenshot claim is made unless that job produces and preserves a reviewed actual-GRUB capture. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ---
 
