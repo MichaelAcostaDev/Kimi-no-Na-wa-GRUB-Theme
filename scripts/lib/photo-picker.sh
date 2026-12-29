@@ -32,26 +32,27 @@ photo_scene_label() {
 
 photo_render_kitty() {
     local image="$1" magick_bin="$2" columns="$3" rows="$4" gravity="$5"
-    local temp encoded chunk offset=0 chunk_size=2048 more
+    local temp encoded chunk offset=0 chunk_size=2048 image_id
+    image_id=$(( $$ % 2147483647 + 1 ))
     temp="$(mktemp --suffix=.png)" || return 1
     "$magick_bin" "$image" -auto-orient -filter Lanczos -resize '1920x1080^' -gravity "$gravity" \
         -extent 1920x1080 -strip "PNG24:${temp}" 2>/dev/null || { rm -f "$temp"; return 1; }
     encoded="$(base64 -w0 "$temp")"
     rm -f "$temp"
 
+    printf '\033_Ga=d,d=i,i=%d,q=2\033\\' "$image_id"
     while ((offset < ${#encoded})); do
         chunk="${encoded:offset:chunk_size}"
         offset=$((offset + ${#chunk}))
-        more=1
-        ((offset >= ${#encoded})) && more=0
         if ((offset == ${#chunk})); then
-            printf '\033_Ga=T,f=100,t=d,s=1920,v=1080,c=%d,r=%d,C=1,q=2,m=%d;%s\033\\' \
-                "$columns" "$rows" "$more" "$chunk"
+            printf '\033_Ga=t,f=100,t=d,s=1920,v=1080,i=%d,q=2,m=1;%s\033\\' \
+                "$image_id" "$chunk"
         else
-            printf '\033_Gm=%d;%s\033\\' "$more" "$chunk"
+            printf '\033_Gm=1;%s\033\\' "$chunk"
         fi
     done
-    printf '\033[%dB\r' "$rows"
+    printf '\033_Gm=0;\033\\'
+    printf '\033_Ga=p,i=%d,c=%d,r=%d,q=2\033\\' "$image_id" "$columns" "$rows"
 }
 
 photo_supports_kitty_graphics() {
@@ -93,7 +94,7 @@ photo_terminal_size() {
     [[ "$lines" =~ ^[0-9]+$ ]] || lines=24
 
     local max_columns=$((columns - 4))
-    local max_rows=$((lines - 6))
+    local max_rows=$((lines - 10))
     ((max_columns > 100)) && max_columns=100
     ((max_rows > 30)) && max_rows=30
     ((max_columns < 16)) && max_columns=16
@@ -253,8 +254,9 @@ photo_picker_choose() {
         scene_label="$(photo_scene_label "${LIB_PRESETS[$index]}" "${LIB_NAMES[$index]}")"
         printf '\n%s%s── Choose your scene%s  (%d/%d)\n' "$C_BOLD" "$C_ACCENT" "$C_RESET" "$((index + 1))" "$count"
         printf '   %s\n   %s  ·  %s\n\n' "$scene_label" "${LIB_NAMES[$index]}" "${LIB_META[$index]}"
+        printf '  [Enter] choose this frame   [n] next   [p] previous   [1-%d] jump   [q] cancel\n\n' "$count"
         photo_show_thumbnail "${LIB_PATHS[$index]}" "$magick_bin" "$crop_gravity"
-        printf '\n  [Enter] choose this frame   [n] next   [p] previous   [1-%d] jump   [q] cancel\n> ' "$count"
+        printf '\n> '
         IFS= read -r input || { printf '\033[0m'; die "Could not read the selected scene."; }
 
         case "${input,,}" in

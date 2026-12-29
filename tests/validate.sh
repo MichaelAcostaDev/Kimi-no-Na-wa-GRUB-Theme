@@ -87,10 +87,12 @@ terminal_render_check() {
     }
     after="$(sha256sum "$image")"
     rm -rf "$tmp"
-    [[ "$payload" == *$'\033_Ga=T,f=100,t=d,s=1920,v=1080,c=64,r=18,C=1,q=2,m=1;'* &&
+    [[ "$payload" == *$'\033_Ga=t,f=100,t=d,s=1920,v=1080,i='* &&
+        "$payload" == *'q=2,m=1;'* &&
         "$payload" == *$'\033_Gm=1;'* &&
-        "$payload" == *$'\033_Gm=0;'* &&
-        "$payload" == *$'\033[18B\r'* &&
+        "$payload" == *$'\033_Gm=0;\033\\'* &&
+        "$payload" == *',c=64,r=18,q=2'* &&
+        "$payload" != *$'\033[18B\r'* &&
         "$before" == "$after" ]]
 }
 
