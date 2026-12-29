@@ -137,13 +137,16 @@ lib_list="$(python3 "$KIMI_PROCESS_PY" --list --library "$KIMI_LIBRARY_DIR" 2>/d
 if [[ -n "$lib_list" ]]; then
     lib_count="$(printf "%s\n" "$lib_list" | grep -c . || true)"
     log_ok "Personal image library: ${lib_count} file(s) in ${KIMI_LIBRARY_DIR}"
-    while IFS=$'\t' read -r idx path name preset rest; do
-        [[ -n "$idx" ]] || continue
+    while IFS='|' read -r idx64 path64 name64 preset64 rest64; do
+        [[ -n "$idx64" ]] || continue
+        idx="$(printf '%s' "$idx64" | base64 -d)"
+        name="$(printf '%s' "$name64" | base64 -d)"
+        rest="$(printf '%s' "$rest64" | base64 -d)"
         [[ "${rest:-}" == unreadable:* ]] && continue
         printf "  %s) %s\n" "$idx" "$name"
     done <<< "$lib_list"
 else
-    log_warn "No stills in theme/elements/Themes/; installer will use the fallback slate."
+    log_warn "No stills in theme/elements/Themes/; the installer requires explicit fallback confirmation."
     log_warn "Add JPEG, PNG, or WebP files there, then run sudo ./scripts/install.sh"
     WARNINGS=$((WARNINGS + 1))
 fi

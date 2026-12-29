@@ -42,7 +42,7 @@ sudo dnf install ImageMagick
 
 Then re-run `sudo ./scripts/install.sh`. Originals in `theme/elements/Themes/` are never overwritten; failed conversions leave them in place.
 
-If no images are listed, confirm files are directly in `theme/elements/Themes/` (not a nested folder) and use `.jpg`, `.jpeg`, `.png`, or `.webp`.
+If no images are listed, confirm files are directly in `theme/elements/Themes/` (not a nested folder) and use `.jpg`, `.jpeg`, `.png`, or `.webp`. The installer never substitutes the fallback automatically; confirm it interactively or use `--background fallback` in a non-interactive invocation.
 
 ## 5. Background Appears Black or Stretched
 

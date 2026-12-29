@@ -42,7 +42,7 @@ That single command:
 
 To use a different still later, run `sudo ./scripts/install.sh` again and pick another file. GRUB uses one static background per install — not a slideshow.
 
-If the library is empty, the installer explains that you can add images, then offers the bundled fallback slate.
+If the library is empty, the installer does not silently change the boot theme: it explains that no personal photographs were found and asks for confirmation before using the bundled fallback. Non-interactive installs require `--background fallback` explicitly.
 
 Advanced diagnostics (`check-system.sh`, `--dry-run`, `import-scene.py`, backup/restore) remain available but are **not** required for a normal install.
 
@@ -74,6 +74,19 @@ sudo ./scripts/install.sh --yes --background 2
 sudo ./scripts/install.sh --yes --background 'sky-01.jpg'
 sudo ./scripts/install.sh --yes --background fallback
 ```
+
+### Preview a personal photograph locally
+
+```bash
+python3 scripts/render-preview.py --local --image 1
+# or select by filename
+python3 scripts/render-preview.py --local --image 'yourname-animationscreencaps.com-116.jpg'
+python3 scripts/render-preview.py --local --output-dir /tmp/kimi-previews
+```
+
+This uses the same discovery and conversion pipeline as the installer, writes 1920×1080 and 1280×720 menu and long-name previews to the gitignored `previews/local/` directory, and never copies or modifies the original photograph.
+
+Public `previews/*.png` files are synthetic demonstration/static layout assets or a separately identified real-GRUB QEMU capture. They do not represent a user's personal photograph.
 
 ---
 

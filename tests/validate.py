@@ -22,6 +22,7 @@ Validates:
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -399,7 +400,7 @@ def test_mock_lifecycle(distro_id: str, grub_subdir: str, use_efi_stub: bool = F
         assert str(grub_cfg) in res.stdout
 
         # 2. Dry-run must make zero changes
-        run_sh("install.sh", "--dry-run")
+        run_sh("install.sh", "--dry-run", "--background", "fallback")
         assert not (grub_dir / "themes" / "kimi-no-na-wa").exists()
         assert prev_theme_str in default_grub.read_text()
 
@@ -420,7 +421,7 @@ def test_mock_lifecycle(distro_id: str, grub_subdir: str, use_efi_stub: bool = F
             assert stub_cfg.read_text() == stub_content, "EFI stub was overwritten!"
 
         # 4. Idempotent re-install must preserve original pre-install GRUB_THEME
-        run_sh("install.sh", "--yes")
+        run_sh("install.sh", "--yes", "--background", "fallback")
         manifest = (root / "var/lib/kimi-no-na-wa-grub/install-manifest.env").read_text()
         assert f'PREVIOUS_GRUB_THEME="{prev_theme_str}"' in manifest
 
@@ -585,17 +586,18 @@ def test_image_library_workflow() -> None:
         env["NO_COLOR"] = "1"
 
         listed = subprocess.run(
-            [sys.executable, str(SCRIPTS / "process-background.py"), "--list", "--library", str(lib)],
+            [sys.executable, str(SCRIPTS / "process-background.py"), "--list-json", "--library", str(lib)],
             capture_output=True,
             text=True,
             env=env,
         )
         assert listed.returncode == 0, listed.stderr
-        lines = [ln for ln in listed.stdout.splitlines() if ln.strip()]
-        assert len(lines) == 6, f"Expected 5 usable plus 1 unreadable record, got {len(lines)}:\n{listed.stdout}"
-        assert "sky 02.jpg" in listed.stdout
-        assert "invalid.png" in listed.stdout
-        assert "favorite-scene.webp" in listed.stdout
+        records = json.loads(listed.stdout)
+        assert len(records) == 6, f"Expected 5 usable plus 1 unreadable record, got {len(records)}"
+        names = {rec["name"] for rec in records}
+        assert "sky 02.jpg" in names
+        assert "invalid.png" in names
+        assert "favorite-scene.webp" in names
 
         space_src = lib / "sky 02.jpg"
         before = space_src.read_bytes()
@@ -626,6 +628,18 @@ def test_image_library_workflow() -> None:
         assert out_png.read_bytes()[25] == 2, "Converted PNG must be opaque RGB (color_type=2)"
         assert space_src.read_bytes() == before, "Original image must not be modified"
 
+        preview_dir = Path(td) / "personal-previews"
+        preview_dir.mkdir(parents=True, exist_ok=True)
+        local_preview = subprocess.run(
+            [sys.executable, str(SCRIPTS / "render-preview.py"), "--local", "--library", str(lib), "--image", "2", "--output-dir", str(preview_dir)],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        assert local_preview.returncode == 0, local_preview.stderr
+        assert any(preview_dir.glob("1920x1080-*-menu.png")), "Missing 1920x1080 local menu preview"
+        assert any(preview_dir.glob("1280x720-*-menu.png")), "Missing 1280x720 local menu preview"
+
         dry = subprocess.run(
             ["bash", str(SCRIPTS / "install.sh"), "--yes", "--dry-run", "--background", "2"],
             capture_output=True,
@@ -641,13 +655,22 @@ def test_image_library_workflow() -> None:
         env_empty = env.copy()
         env_empty["KIMI_LIBRARY_DIR"] = str(empty)
         dry_fb = subprocess.run(
-            ["bash", str(SCRIPTS / "install.sh"), "--yes", "--dry-run"],
+            ["bash", str(SCRIPTS / "install.sh"), "--yes", "--dry-run", "--background", "fallback"],
             capture_output=True,
             text=True,
             env=env_empty,
         )
         assert dry_fb.returncode == 0, dry_fb.stderr
         assert "fallback" in dry_fb.stdout.lower()
+
+        no_fallback_confirm = subprocess.run(
+            ["bash", str(SCRIPTS / "install.sh"), "--yes", "--dry-run"],
+            capture_output=True,
+            text=True,
+            env=env_empty,
+        )
+        assert no_fallback_confirm.returncode != 0
+        assert "Re-run with --background fallback" in no_fallback_confirm.stderr
 
         for original in originals:
             assert original.is_file(), "Installer/tests must not delete library originals"

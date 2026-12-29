@@ -15,7 +15,7 @@ You do **not** need to run system checks, `import-scene.py`, preview renderers, 
 2. Detects UEFI or BIOS when `/sys/firmware/efi` is present.
 3. Checks `gfxmenu`, `gfxterm`, `png`, and `font` modules when they can be found.
 4. Discovers supported files in `theme/elements/Themes/`.
-5. Offers a numbered list if more than one image exists (one image is chosen automatically; none uses the fallback slate).
+5. Offers a numbered list if more than one photograph exists (one is chosen automatically). An empty library does not silently install the fallback; it requires confirmation.
 6. Converts a **copy** of the selection to an opaque RGB PNG (originals are never overwritten).
 7. Copies runtime assets only (library stills are not copied into `/boot`).
 8. Backs up `/etc/default/grub` and a `grub.cfg` snapshot.
@@ -24,7 +24,7 @@ You do **not** need to run system checks, `import-scene.py`, preview renderers, 
 11. Verifies the generated config references this theme.
 12. Prints the backup id and how to uninstall.
 
-Re-run the same command later to pick a different still.
+Re-run the same command later to pick a different photograph. If no usable photographs are found, the installer requires explicit confirmation for the fallback in an interactive terminal. In CI or scripts use `--background fallback` to confirm that choice.
 
 ### Optional flags
 
@@ -48,6 +48,17 @@ It will **not** install packages by itself. If both are missing, it prints a dis
 - Fedora: `sudo dnf install ImageMagick`
 
 Then re-run `sudo ./scripts/install.sh`. Crop, resolution, and optional scrim defaults live in `config/image-processing.conf`.
+
+### Local photographic preview
+
+```bash
+python3 scripts/render-preview.py --local
+python3 scripts/render-preview.py --local --image 2
+python3 scripts/render-preview.py --local --image 'favorite scene.png'
+python3 scripts/render-preview.py --local --output-dir /tmp/kimi-previews
+```
+
+The preview command discovers the same files in `theme/elements/Themes/`, processes the selected image through the installer conversion pipeline, and writes menu and long-name previews at 1920×1080 and 1280×720 under gitignored `previews/local/`. No original or local preview is committed.
 
 ### What the installer never does
 

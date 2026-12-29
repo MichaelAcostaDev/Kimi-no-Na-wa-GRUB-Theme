@@ -191,7 +191,13 @@ declare -a LIB_PATHS=()
 declare -a LIB_NAMES=()
 declare -a LIB_PRESETS=()
 if [[ "$LIB_COUNT" -gt 0 ]]; then
-    while IFS=$'\t' read -r idx path name preset rest; do
+    while IFS='|' read -r idx64 path64 name64 preset64 rest64; do
+        [[ -n "$idx64" ]] || continue
+        idx="$(printf '%s' "$idx64" | base64 -d)"
+        path="$(printf '%s' "$path64" | base64 -d)"
+        name="$(printf '%s' "$name64" | base64 -d)"
+        preset="$(printf '%s' "$preset64" | base64 -d)"
+        rest="$(printf '%s' "$rest64" | base64 -d)"
         [[ -n "$idx" ]] || continue
         if [[ "${rest:-}" == unreadable:* ]]; then
             log_warn "Skipping unreadable image: ${name}"
@@ -212,7 +218,7 @@ if [[ "$LIB_COUNT" -gt 0 ]]; then
 else
     log_warn "No supported images found in theme/elements/Themes/."
     log_warn "Add JPEG, PNG, or WebP stills to that folder, then re-run this installer."
-    log_warn "Continuing with the built-in fallback slate unless you cancel."
+    log_warn "The bundled fallback requires explicit confirmation."
 fi
 
 SELECTED_SCENE=""
@@ -232,6 +238,20 @@ if want_fallback; then
     SELECTED_NAME="fallback slate"
     SELECTED_PRESET="${PRESETS_DIR}/fallback.txt"
 elif [[ "$LIB_COUNT" -eq 0 ]]; then
+    log_warn "No personal photographs were found in ${KIMI_LIBRARY_DIR}."
+    if [[ "$ASSUME_YES" -eq 1 && -z "$BACKGROUND_SPEC" ]]; then
+        if [[ ! -t 0 ]]; then
+            die "No personal photographs are available. Re-run with --background fallback to confirm fallback installation, or add a JPG, JPEG, PNG, or WebP file to theme/elements/Themes/."
+        fi
+    fi
+    if [[ -t 0 && -z "$BACKGROUND_SPEC" ]]; then
+        printf "\n"
+        read -r -p "Install the bundled fallback slate instead? [y/N]: " reply
+        case "${reply:-N}" in
+            [Yy]|[Yy][Ee][Ss]) ;;
+            *) log_info "Installation cancelled. Add photographs to theme/elements/Themes/ and re-run the installer."; exit 0 ;;
+        esac
+    fi
     SELECTED_SCENE="fallback"
     SELECTED_BG="${KIMI_THEME_SRC_DIR}/background.png"
     SELECTED_NAME="fallback slate"

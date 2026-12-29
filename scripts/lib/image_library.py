@@ -7,6 +7,8 @@ when magick is unavailable.
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import os
 import re
@@ -325,7 +327,8 @@ def process_image(
 
 
 def processed_path_for(src: Path, width: int, height: int) -> Path:
-    return generated_dir() / f"{safe_stem(src)}-{width}x{height}.png"
+    digest = hashlib.sha256(str(src.resolve()).encode("utf-8")).hexdigest()[:10]
+    return generated_dir() / f"{safe_stem(src)}-{digest}-{width}x{height}.png"
 
 
 def image_records(directory: Path | None = None) -> list[dict[str, object]]:
@@ -370,6 +373,10 @@ def resolve_selection(spec: str, records: list[dict[str, object]]) -> dict[str, 
     raise RuntimeError(f"No library image matching '{spec}'.")
 
 
+def _b64(value: object) -> str:
+    return base64.b64encode(str(value).encode("utf-8")).decode("ascii")
+
+
 def dump_records_text(records: list[dict[str, object]]) -> str:
     lines = []
     for rec in records:
@@ -379,7 +386,7 @@ def dump_records_text(records: list[dict[str, object]]) -> str:
             extra = f"{rec['width']}x{rec['height']} {rec['format']}"
         else:
             extra = ""
-        lines.append(f"{rec['index']}\t{rec['path']}\t{rec['name']}\t{rec['preset']}\t{extra}")
+        lines.append("|".join((_b64(rec["index"]), _b64(rec["path"]), _b64(rec["name"]), _b64(rec["preset"]), _b64(extra))))
     return "\n".join(lines)
 
 
