@@ -1,0 +1,61 @@
+# Compatibility, Secure Boot & Testing
+
+## Distribution Matrix
+
+| Distribution | GRUB Directory | Config File | Config Generator | Notes |
+|---|---|---|---|---|
+| **Arch Linux** | `/boot/grub` | `/boot/grub/grub.cfg` | `grub-mkconfig -o /boot/grub/grub.cfg` | Works cleanly on UEFI & BIOS |
+| **Manjaro / EndeavourOS** | `/boot/grub` | `/boot/grub/grub.cfg` | `grub-mkconfig -o /boot/grub/grub.cfg` | Preserves custom kernels & snapshots |
+| **Debian** | `/boot/grub` | `/boot/grub/grub.cfg` | `update-grub` | Check Secure Boot font behavior below |
+| **Ubuntu / Pop!_OS** | `/boot/grub` | `/boot/grub/grub.cfg` | `update-grub` | May default to `GRUB_TIMEOUT_STYLE=hidden` |
+| **Linux Mint** | `/boot/grub` | `/boot/grub/grub.cfg` | `update-grub` | May default to `GRUB_TIMEOUT_STYLE=hidden` |
+| **Fedora** | `/boot/grub2` | `/boot/grub2/grub.cfg` | `grub2-mkconfig -o /boot/grub2/grub.cfg` | EFI stub wrapper detected automatically |
+| **openSUSE** | `/boot/grub2` | `/boot/grub2/grub.cfg` | `grub2-mkconfig -o /boot/grub2/grub.cfg` | Btrfs snapshot entries preserved |
+
+> **Detection policy:** Scripts probe the actual filesystem (`/boot/grub2` vs. `/boot/grub`, existing `grub.cfg`, stub wrappers, available generator commands, and `.mod` directories) rather than relying solely on `/etc/os-release`.
+
+## UEFI vs. BIOS Legacy
+
+- **UEFI (GOP):** High-resolution graphics (`1920x1080`, `2560x1440`, `1280x720`) generally work out of the box when `GRUB_GFXMODE=1920x1080,auto`.
+- **BIOS Legacy (VESA/VBE):** Some older firmware only exposes lower VESA modes (e.g., `1280x1024`, `1024x768`, `800x600`). Setting `GRUB_GFXMODE=1920x1080,1280x720,1024x768,auto` provides graceful fallback.
+- **Note on `crop` scaling:** On 4:3 or 16:10 panels, `desktop-image-scale-method: "crop"` preserves aspect ratio without stretching; the centered crop keeps both the dark menu column and the right-hand comet balanced.
+
+## Secure Boot Limitations
+
+When UEFI **Secure Boot** is enabled (common on Debian, Ubuntu, and Fedora with Shim lockdown):
+
+- GRUB's `loadfont` command may be restricted or refuse unsigned external `.pf2` font files depending on your distribution's GRUB patches.
+- If custom fonts are blocked, GRUB still boots normally and displays the background, layout, and entries, but falls back to its built-in `unicode.pf2` font (metrics and spacing may differ slightly).
+- **This project never disables Secure Boot** and never alters EFI signatures.
+- Users wishing to investigate signed/embedded fonts under Secure Boot should consult their distribution's documentation or the Arch Wiki GRUB Secure Boot guide.
+
+## Supported Resolutions & Aspect Ratios
+
+| Resolution | Aspect Ratio | Included Variant | Notes |
+|---|---|---|---|
+| `1280x720` | 16:9 | `theme/backgrounds/twilight-1280x720.png` | Pass `--resolution 1280x720` for lighter `/boot` usage |
+| `1366x768` | ~16:9 | Uses default `background.png` | Clean proportional crop |
+| `1600x900` | 16:9 | Uses default `background.png` | Clean proportional fit |
+| `1920x1080` | 16:9 | `theme/background.png` (default) | Primary reference design resolution |
+| `2560x1440` | 16:9 | `theme/backgrounds/twilight-2560x1440.png` | Pass `--resolution 2560x1440` |
+| `3840x2160` | 16:9 | Uses `2560x1440` or `1920x1080` | Bitmap `.pf2` fonts appear smaller at native 4K; `1920x1080` `GRUB_GFXMODE` is recommended for readability |
+
+## Testing & Verification Status
+
+### Verified automatically in this repository (`tests/validate.py`)
+- `theme.txt` grammar, valid global & component properties, strict integer percentage dimensions matching GRUB's `theme_loader.c`.
+- All 64 9-slice element PNGs, `header.png`, opaque RGB `background.png` (`color_type=2`), and 25 icon PNGs (zero symlinks).
+- Binary PFF2 `NAME` headers matching every font referenced in `theme.txt`.
+- Bash syntax checks (`bash -n`) across all 6 shell scripts.
+- Isolated mock-root end-to-end tests covering Arch (`/boot/grub`), Ubuntu (`/boot/grub`), and Fedora (`/boot/grub2` + EFI stub wrapper): preflight, dry-run, install, idempotent re-install, unrelated edit preservation, uninstall, backup creation, restore, and corrupted SHA-256 refusal.
+- Visual layout renders (`previews/preview.png`, `preview-1280x720.png`, `preview-long-names.png`) generated from the actual assets and `theme.txt` geometry.
+
+### Live VM Testing (Optional, Recommended Before Reboot)
+Live QEMU emulation (`qemu-system-x86_64`, `grub2-theme-preview`, `xorriso`, `mformat`) was not pre-installed in the authoring environment. On a machine with those packages installed, test the theme in a real GRUB 2 VM without rebooting:
+
+```bash
+# Example on Arch Linux:
+# sudo pacman -S grub2-theme-preview qemu-desktop xorriso mtools
+grub2-theme-preview --resolution 1920x1080 ./theme
+grub2-theme-preview --resolution 1280x720 ./theme
+```

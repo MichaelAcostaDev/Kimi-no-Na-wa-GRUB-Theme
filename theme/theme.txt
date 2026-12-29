@@ -1,0 +1,105 @@
+# Kimi no Na wa — A Cinematic GRUB 2 Theme
+# Native GRUB gfxmenu theme configuration (GNU GRUB 2.04-2.16+)
+# All paths are relative to the directory containing this file.
+# Note: Only integer percentages and pixel offsets are used for maximum
+# compatibility with GRUB's theme_loader.c dimension parser.
+
+# Global theme properties
+title-text: ""
+title-font: "Noto Serif Regular 26"
+title-color: "#F2F5FF"
+
+desktop-image: "background.png"
+desktop-image-scale-method: "crop"
+desktop-image-h-align: "center"
+desktop-image-v-align: "center"
+desktop-color: "#070B1E"
+
+# Terminal window (used when pressing 'c' for console or 'e' to edit an entry)
+terminal-font: "Liberation Mono Regular 14"
+terminal-box: "elements/terminal_*.png"
+terminal-border: "14"
+terminal-left: "8%"
+terminal-top: "12%"
+terminal-width: "84%"
+terminal-height: "76%"
+
+# Minimalist cinematic title lockup (760x140 PNG; 36% x 12% preserves ~16:9 ratio)
++ image {
+    left = 7%
+    top = 9%
+    width = 36%
+    height = 12%
+    file = "elements/header.png"
+}
+
+# Interactive boot menu (preserves and renders all real entries from grub.cfg)
++ boot_menu {
+    left = 7%
+    top = 24%
+    width = 40%
+    height = 51%
+
+    item_font = "Noto Sans Regular 19"
+    selected_item_font = "Noto Sans Medium Regular 19"
+    item_color = "#C8D2EE"
+    selected_item_color = "#FFFFFF"
+
+    icon_width = 24
+    icon_height = 24
+    item_height = 46
+    item_padding = 16
+    item_icon_space = 14
+    item_spacing = 6
+
+    menu_pixmap_style = "elements/menu_*.png"
+    selected_item_pixmap_style = "elements/select_*.png"
+
+    scrollbar = true
+    scrollbar_slice = "center"
+    scrollbar_frame = "elements/scrollbar_frame_*.png"
+    scrollbar_thumb = "elements/scrollbar_thumb_*.png"
+    scrollbar_thumb_overlay = true
+    scrollbar_right_pad = 6
+    scrollbar_top_pad = 12
+    scrollbar_bottom_pad = 12
+}
+
+# Subtle horizontal comet countdown bar
++ progress_bar {
+    id = "__timeout__"
+    left = 7%+2
+    top = 79%
+    width = 40%-4
+    height = 6
+
+    bar_style = "elements/progress_bar_*.png"
+    highlight_style = "elements/progress_hl_*.png"
+    highlight_overlay = true
+    text = ""
+}
+
+# Dynamic countdown status text (hidden automatically when user presses a key)
++ label {
+    id = "__timeout__"
+    left = 7%+2
+    top = 81%
+    width = 40%
+    height = 24
+    align = "left"
+    font = "Noto Sans Light Regular 14"
+    color = "#9BA8CE"
+    text = "Booting default entry in %d seconds"
+}
+
+# Quiet keybinding legend along bottom edge (ASCII + middot for 100% font safety)
++ label {
+    left = 7%+2
+    top = 91%
+    width = 50%
+    height = 22
+    align = "left"
+    font = "Noto Sans Meta Regular 13"
+    color = "#8694BD"
+    text = "Up / Down  Select    ·    Enter  Boot    ·    e  Edit    ·    c  Console"
+}
