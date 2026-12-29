@@ -111,7 +111,14 @@ def build_select_box() -> None:
     ctx.set_source(grad)
     ctx.fill()
 
-    # Clean 2px vertical accent bar inspired by the film's braided red cord (kumihimo)
+    star = cairo.RadialGradient(3.25, 12.0, 0.2, 3.25, 12.0, 5.0)
+    star.add_color_stop_rgba(0.0, 1.0, 0.96, 0.94, 0.68)
+    star.add_color_stop_rgba(1.0, 0.92, 0.48, 0.62, 0.0)
+    ctx.set_source(star)
+    ctx.arc(3.25, 12.0, 5.0, 0, 2 * math.pi)
+    ctx.fill()
+
+    # A slim kumihimo-red thread culminates in a comet-like point of light.
     bar = cairo.LinearGradient(0, 8, 0, h - 8)
     bar.add_color_stop_rgba(0.00, 0.95, 0.96, 1.00, 0.96)  # starlight tip
     bar.add_color_stop_rgba(0.50, 0.92, 0.48, 0.62, 0.95)  # twilight rose
@@ -124,25 +131,36 @@ def build_select_box() -> None:
 
 
 def build_progress_bar() -> None:
-    """Ultra-slim 3px countdown hairline along the lower margin."""
-    w, h = 48, 4
+    """Quiet comet trail that advances with GRUB's native boot countdown."""
+    w, h = 72, 8
     track = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
     ctx = cairo.Context(track)
-    rounded_rect(ctx, 0, 0.5, w, 3, 1.5)
-    ctx.set_source_rgba(1.0, 1.0, 1.0, 0.14)
+    rounded_rect(ctx, 0, 3.0, w, 2.0, 1.0)
+    ctx.set_source_rgba(1.0, 0.92, 0.94, 0.20)
     ctx.fill()
-    save_slice_set(track, "progress_bar", 4, 4, 1, 1)
+    save_slice_set(track, "progress_bar", 6, 6, 2, 2)
 
     hl = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
     ctx = cairo.Context(hl)
-    rounded_rect(ctx, 0, 0.5, w, 3, 1.5)
-    grad = cairo.LinearGradient(0, 0, w, 0)
-    grad.add_color_stop_rgba(0.00, 0.84, 0.36, 0.50, 0.82)
-    grad.add_color_stop_rgba(0.70, 0.92, 0.62, 0.74, 0.92)
-    grad.add_color_stop_rgba(1.00, 0.96, 0.98, 1.00, 0.98)
-    ctx.set_source(grad)
+    halo = cairo.RadialGradient(w - 4.0, 4.0, 0.5, w - 4.0, 4.0, 5.0)
+    halo.add_color_stop_rgba(0.0, 1.0, 0.93, 0.96, 0.55)
+    halo.add_color_stop_rgba(1.0, 0.92, 0.48, 0.62, 0.0)
+    ctx.set_source(halo)
+    ctx.arc(w - 4.0, 4.0, 5.0, 0, 2 * math.pi)
     ctx.fill()
-    save_slice_set(hl, "progress_hl", 4, 4, 1, 1)
+
+    rounded_rect(ctx, 0.0, 3.25, w - 5.0, 1.5, 0.75)
+    trail = cairo.LinearGradient(0, 0, w - 5.0, 0)
+    trail.add_color_stop_rgba(0.00, 0.82, 0.34, 0.48, 0.76)
+    trail.add_color_stop_rgba(0.72, 0.93, 0.55, 0.66, 0.94)
+    trail.add_color_stop_rgba(1.00, 1.00, 0.96, 0.96, 1.00)
+    ctx.set_source(trail)
+    ctx.fill()
+
+    ctx.set_source_rgba(1.0, 0.98, 0.96, 0.98)
+    ctx.arc(w - 4.0, 4.0, 1.8, 0, 2 * math.pi)
+    ctx.fill()
+    save_slice_set(hl, "progress_hl", 6, 6, 2, 2)
 
 
 def build_scrollbar() -> None:

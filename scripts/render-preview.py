@@ -10,7 +10,7 @@ Supports both:
 - Public previews using the bundled stills (default, no arguments)
 - Synthetic fallback previews when no stills are available
 - Local scene previews via --preset / --background / --output (called by
-  scripts/import-scene.py and saved under gitignored previews/local/)
+  scripts/import-scene.sh and saved under gitignored previews/local/)
 
 NOTE: This is a static visual verification tool, NOT a bootloader replacement.
 For live GRUB VM testing, use grub2-theme-preview or QEMU (docs/COMPATIBILITY.md).
@@ -22,6 +22,8 @@ import argparse
 import hashlib
 import math
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -30,15 +32,105 @@ import cairo
 ROOT = Path(__file__).resolve().parent.parent
 THEME = ROOT / "theme"
 PREVIEWS = ROOT / "previews"
-sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+PROCESSOR = ROOT / "scripts" / "process-background.sh"
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
-from image_library import (  # noqa: E402
-    discover_images,
-    process_image,
-    resolve_selection,
-    image_records,
-    read_processing_config,
-)
+
+def discover_images(directory: Path) -> list[Path]:
+    return sorted(
+        (
+            path
+            for path in directory.iterdir()
+            if path.is_file() and not path.name.startswith(".") and path.suffix.lower() in IMAGE_EXTENSIONS
+        ),
+        key=lambda path: path.name.casefold(),
+    ) if directory.is_dir() else []
+
+
+def read_processing_config() -> dict[str, str]:
+    config = {"resolution": "1920x1080", "crop": "center", "scrim": "none"}
+    path = ROOT / "config" / "image-processing.conf"
+    if path.is_file():
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, value = (part.strip().lower() for part in line.split("=", 1))
+                if key in config and value:
+                    config[key] = value
+    return config
+
+
+def process_image(src: Path, dest: Path, width: int, height: int, crop: str, scrim: str) -> Path:
+    result = subprocess.run(
+        [
+            "bash",
+            str(PROCESSOR),
+            "--process",
+            str(src),
+            "--output",
+            str(dest),
+            "--width",
+            str(width),
+            "--height",
+            str(height),
+            "--crop",
+            crop,
+            "--scrim",
+            scrim,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or f"Could not convert image {src}.")
+    return dest
+
+
+def suggest_preset(path: Path) -> str:
+    name = path.name.casefold()
+    if any(word in name for word in ("sky", "cloud", "kataware", "sunset", "twilight", "dusk", "comet", "tiamat", "star")):
+        return "sky"
+    return "tokyo"
+
+
+def image_records(directory: Path) -> list[dict[str, object]]:
+    records: list[dict[str, object]] = []
+    magick = shutil.which("magick")
+    identify = [magick, "identify"] if magick else [shutil.which("identify") or "identify"]
+    for index, path in enumerate(discover_images(directory), start=1):
+        record: dict[str, object] = {
+            "index": index,
+            "name": path.name,
+            "path": str(path),
+            "preset": suggest_preset(path),
+        }
+        result = subprocess.run(
+            [*identify, "-ping", "-format", "%w|%h|%m", str(path)],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode:
+            record["error"] = result.stderr.strip() or "ImageMagick could not read this image"
+        else:
+            width, height, image_format = result.stdout.split("|", 2)
+            record.update(width=int(width), height=int(height), format=image_format)
+        records.append(record)
+    return records
+
+
+def resolve_selection(spec: str, records: list[dict[str, object]]) -> dict[str, object]:
+    if spec.lower() == "fallback":
+        raise KeyError("fallback")
+    matches = [record for record in records if str(record["index"]) == spec] if spec.isdigit() else []
+    if not matches:
+        matches = [record for record in records if str(record["name"]).casefold() == spec.casefold()]
+    if not matches:
+        matches = [record for record in records if spec.casefold() in str(record["name"]).casefold()]
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        raise RuntimeError(f"Image selection '{spec}' is ambiguous.")
+    raise RuntimeError(f"No library image matching '{spec}'.")
 
 
 def parse_dim(expr: str, total: int) -> int:

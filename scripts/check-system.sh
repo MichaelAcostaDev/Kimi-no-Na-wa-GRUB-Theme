@@ -133,29 +133,22 @@ fi
 
 # 9. Report personal stills in theme/elements/Themes/
 export KIMI_LIBRARY_DIR
-lib_list="$(python3 "$KIMI_PROCESS_PY" --list --library "$KIMI_LIBRARY_DIR" 2>/dev/null || true)"
+lib_list="$(bash "$KIMI_PROCESS_SCRIPT" --list --library "$KIMI_LIBRARY_DIR")"
 if [[ -n "$lib_list" ]]; then
-    lib_count="$(printf "%s\n" "$lib_list" | grep -c . || true)"
+    lib_count="$(printf "%s\n" "$lib_list" | grep -c .)"
     log_ok "Personal image library: ${lib_count} file(s) in ${KIMI_LIBRARY_DIR}"
-    while IFS='|' read -r idx64 path64 name64 preset64 rest64; do
-        [[ -n "$idx64" ]] || continue
-        idx="$(printf '%s' "$idx64" | base64 -d)"
-        name="$(printf '%s' "$name64" | base64 -d)"
-        rest="$(printf '%s' "$rest64" | base64 -d)"
-        [[ "${rest:-}" == unreadable:* ]] && continue
-        printf "  %s) %s\n" "$idx" "$name"
-    done <<< "$lib_list"
+    printf '%s\n' "$lib_list"
 else
     log_warn "No stills in theme/elements/Themes/; the installer requires explicit fallback confirmation."
     log_warn "Add JPEG, PNG, or WebP files there, then run sudo ./scripts/install.sh"
     WARNINGS=$((WARNINGS + 1))
 fi
 
-if python3 "$KIMI_PROCESS_PY" --check-deps >/dev/null 2>&1; then
-    log_ok "Image processor available for JPEG/PNG/WebP conversion."
+if bash "$KIMI_PROCESS_SCRIPT" --check-deps >/dev/null 2>&1; then
+    log_ok "ImageMagick is available for JPEG/PNG/WebP conversion."
 else
-    log_warn "No ImageMagick or Pillow found; JPEG/WebP conversion will fail until one is installed."
-    python3 "$KIMI_PROCESS_PY" --check-deps --distro-id "$DISTRO_ID" || true
+    log_warn "ImageMagick is unavailable; JPEG/WebP conversion will fail until it is installed."
+    bash "$KIMI_PROCESS_SCRIPT" --check-deps --distro-id "$DISTRO_ID" || true
     WARNINGS=$((WARNINGS + 1))
 fi
 

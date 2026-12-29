@@ -29,7 +29,7 @@ KIMI_PROJECT_ROOT="$(cd "${KIMI_SCRIPTS_DIR}/.." && pwd)"
 KIMI_THEME_SRC_DIR="${KIMI_PROJECT_ROOT}/theme"
 KIMI_LIBRARY_DIR="${KIMI_LIBRARY_DIR:-${KIMI_THEME_SRC_DIR}/elements/Themes}"
 KIMI_GENERATED_DIR="${KIMI_GENERATED_DIR:-${KIMI_THEME_SRC_DIR}/.generated}"
-KIMI_PROCESS_PY="${KIMI_SCRIPTS_DIR}/process-background.py"
+KIMI_PROCESS_SCRIPT="${KIMI_SCRIPTS_DIR}/process-background.sh"
 
 # ANSI colors (disabled automatically when stdout is not a TTY)
 if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then

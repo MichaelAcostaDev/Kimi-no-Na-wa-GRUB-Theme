@@ -9,13 +9,13 @@ cd Kimi-no-Na-wa-GRUB-Theme
 sudo ./scripts/install.sh
 ```
 
-You do **not** need to run system checks, `import-scene.py`, preview renderers, or hand-edit `theme.txt` first. The installer:
+You do **not** need to run system checks, `import-scene.sh`, preview renderers, or hand-edit `theme.txt` first. The installer:
 
 1. Detects the Linux distribution and GRUB paths.
 2. Detects UEFI or BIOS when `/sys/firmware/efi` is present.
 3. Checks `gfxmenu`, `gfxterm`, `png`, and `font` modules when they can be found.
 4. Discovers supported files in `theme/elements/Themes/`.
-5. Offers a numbered list if more than one photograph exists (one is chosen automatically). An empty library does not silently install the fallback; it requires confirmation.
+5. Opens a guided terminal frame picker with true-color previews when multiple photographs exist. Browse using `n`/`p`, jump by number, then press Enter to confirm; an empty library does not silently install the fallback.
 6. Converts a **copy** of the selection to an opaque RGB PNG (originals are never overwritten).
 7. Copies runtime assets only (library stills are not copied into `/boot`).
 8. Backs up `/etc/default/grub` and a `grub.cfg` snapshot.
@@ -37,11 +37,13 @@ Re-run the same command later to pick a different photograph. If no usable photo
 | `--dry-run` | Print the plan without writing |
 | `-y`, `--yes` | No prompts (uses image 1, or `--background`) |
 
+The interactive picker shows a color thumbnail plus a scene suggestion (`TOKYO`, `KATAWAREDOKI`, or `TIAMAT`). It requires a terminal that supports 24-bit color; if color thumbnails are unavailable, filenames and image dimensions remain visible.
+
 ### Image conversion dependency
 
-JPEG and WebP must be converted before GRUB can display them. The installer looks for ImageMagick (`magick` / `convert`), then Pillow.
+JPEG and WebP must be converted before GRUB can display them. The production Shell pipeline requires ImageMagick (`magick`, or `convert` + `identify`).
 
-It will **not** install packages by itself. If both are missing, it prints a distro-specific command, for example:
+It will **not** install packages by itself. If ImageMagick is missing, it prints a distro-specific command, for example:
 
 - Arch / Manjaro: `sudo pacman -S imagemagick`
 - Debian / Ubuntu / Mint: `sudo apt install imagemagick`
@@ -77,7 +79,7 @@ These are optional:
 ```bash
 ./scripts/check-system.sh
 ./scripts/install.sh --dry-run
-./scripts/import-scene.py path/to/still.jpg   # extra resolutions / local previews
+./scripts/import-scene.sh path/to/still.jpg   # extra resolutions / local previews
 ```
 
 ---

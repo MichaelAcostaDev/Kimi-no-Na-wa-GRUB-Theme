@@ -44,8 +44,9 @@ To use a different still later, run `sudo ./scripts/install.sh` again and pick a
 
 If the library is empty, the installer does not silently change the boot theme: it explains that no personal photographs were found and asks for confirmation before using the bundled fallback. Non-interactive installs require `--background fallback` explicitly.
 
-Advanced diagnostics (`check-system.sh`, `--dry-run`, `import-scene.py`, backup/restore) remain available but are **not** required for a normal install.
+When the installer sees multiple stills in a terminal, it opens a guided frame picker with color thumbnails. Use `n`/`p` to browse, a number to jump, Enter to choose, and `q` to cancel. Each frame is labeled with its suggested Tokyo, Katawaredoki, or Tiamat scene; `--background SPEC` remains available for scripts.
 
+Advanced diagnostics (`check-system.sh`, `--dry-run`, `import-scene.sh`, backup/restore) remain available but are **not** required for a normal install.
 ---
 
 ## Image library
@@ -65,7 +66,7 @@ theme/
 - GRUB receives an optimized opaque PNG at 1920×1080 by default (1280×720 and 2560×1440 via `--resolution`).
 - Cover-crop keeps 16:9 without stretching. Crop gravity defaults to `center` in `config/image-processing.conf`.
 - Spaces and unusual filenames are handled; originals stay in `Themes/`.
-- Conversion needs **ImageMagick** (`magick`) or **Pillow**. The installer tells you the package command for your distro and will not install packages on its own.
+- Production photo discovery, thumbnailing, and conversion run in Bash with **ImageMagick** (`magick`, or `convert` + `identify`). The installer tells you the package command for your distro and will not install packages on its own.
 
 Non-interactive install (CI or scripts):
 
@@ -136,7 +137,8 @@ Boot entries and unrelated `/etc/default/grub` keys are preserved. `grub.cfg` is
 │   ├── elements/            # 9-slice UI + header
 │   └── icons/
 ├── scripts/install.sh       # one-command installer
-├── scripts/process-background.py
+├── scripts/process-background.sh
+├── scripts/lib/photo-picker.sh
 ├── scripts/lib/common.sh
 ├── config/image-processing.conf
 └── tests/validate.py

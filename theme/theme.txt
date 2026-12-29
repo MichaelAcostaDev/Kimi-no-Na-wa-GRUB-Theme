@@ -67,7 +67,7 @@ terminal-height: "76%"
     left = 6%+2
     top = 79%
     width = 36%-4
-    height = 4
+    height = 7
 
     bar_style = "elements/progress_bar_*.png"
     highlight_style = "elements/progress_hl_*.png"
@@ -84,7 +84,7 @@ terminal-height: "76%"
     align = "left"
     font = "Noto Sans Light Regular 14"
     color = "#B7C1DA"
-    text = "Booting default entry in %d seconds"
+    text = "The next chapter begins in %d seconds"
 }
 
 + label {
