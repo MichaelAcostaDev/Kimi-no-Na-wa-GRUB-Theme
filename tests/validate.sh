@@ -70,6 +70,7 @@ invalid_image_check() {
 
 terminal_render_check() {
     local columns rows tmp image before after payload
+    TERM=xterm-ghostty photo_supports_kitty_graphics || return 1
     read -r columns rows < <(COLUMNS=120 LINES=40 photo_terminal_size)
     ((columns >= 90 && rows >= 20)) || return 1
     read -r columns rows < <(COLUMNS=80 LINES=24 photo_terminal_size)
@@ -86,7 +87,10 @@ terminal_render_check() {
     }
     after="$(sha256sum "$image")"
     rm -rf "$tmp"
-    [[ "$payload" == *"c=64,r=18,q=2;"* && "$before" == "$after" ]]
+    [[ "$payload" == *$'\033_Ga=T,f=100,c=64,r=18,q=2,m=1;'* &&
+        "$payload" == *$'\033_Gm=1;'* &&
+        "$payload" == *$'\033_Gm=0;'* &&
+        "$before" == "$after" ]]
 }
 
 dry_run_check() {

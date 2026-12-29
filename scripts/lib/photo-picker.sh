@@ -32,13 +32,32 @@ photo_scene_label() {
 
 photo_render_kitty() {
     local image="$1" magick_bin="$2" columns="$3" rows="$4" gravity="$5"
-    local temp encoded
+    local temp encoded chunk offset=0 chunk_size=4096 more
     temp="$(mktemp --suffix=.png)" || return 1
     "$magick_bin" "$image" -auto-orient -filter Lanczos -resize '1920x1080^' -gravity "$gravity" \
         -extent 1920x1080 -strip "PNG24:${temp}" 2>/dev/null || { rm -f "$temp"; return 1; }
     encoded="$(base64 -w0 "$temp")"
-    printf '\033_Ga=T,f=100,c=%d,r=%d,q=2;%s\033\\' "$columns" "$rows" "$encoded"
     rm -f "$temp"
+
+    while ((offset < ${#encoded})); do
+        chunk="${encoded:offset:chunk_size}"
+        offset=$((offset + ${#chunk}))
+        more=1
+        ((offset >= ${#encoded})) && more=0
+        if ((offset == ${#chunk})); then
+            printf '\033_Ga=T,f=100,c=%d,r=%d,q=2,m=%d;%s\033\\' \
+                "$columns" "$rows" "$more" "$chunk"
+        else
+            printf '\033_Gm=%d;%s\033\\' "$more" "$chunk"
+        fi
+    done
+}
+
+photo_supports_kitty_graphics() {
+    [[ -n "${KITTY_WINDOW_ID:-}" ||
+        "${TERM:-}" == *kitty* ||
+        "${TERM:-}" == *ghostty* ||
+        "${TERM_PROGRAM:-}" == "ghostty" ]]
 }
 
 photo_render_iterm() {
@@ -121,7 +140,7 @@ photo_show_thumbnail() {
     fi
 
     # Prefer pixel-based terminal protocols before character-cell renderers.
-    if [[ -n "${KITTY_WINDOW_ID:-}" || "${TERM:-}" == *kitty* ]]; then
+    if photo_supports_kitty_graphics; then
         if photo_render_kitty "$image" "$magick_bin" "$display_columns" "$display_rows" "$crop_gravity"; then
             printf '\033[0m\n'
             return 0
