@@ -11,6 +11,8 @@ A minimalist GRUB 2 theme for Linux, built around authorized stills from *Your N
 - ImageMagick (`magick`, or `convert` + `identify`)
 - Bash 4 or newer
 
+For sharper terminal photo previews, install `chafa`; Kitty, Sixel, and iTerm2 terminals use their native inline-image protocols when supported. Without a graphics protocol or image renderer, the picker falls back to a lower-resolution ANSI preview.
+
 Optional tools for an exact QEMU preview: `grub-mkrescue`, QEMU, xorriso, mtools, and socat.
 
 ## Installation

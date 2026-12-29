@@ -31,20 +31,64 @@ photo_scene_label() {
 }
 
 photo_render_kitty() {
-    local image="$1" magick_bin="$2" width="$3" height="$4"
-    local temp
+    local image="$1" magick_bin="$2" columns="$3" rows="$4" gravity="$5"
+    local temp encoded
     temp="$(mktemp --suffix=.png)" || return 1
-    "$magick_bin" "$image" -auto-orient -resize "${width}x${height}^" -gravity "${5:-center}" -extent "${width}x${height}" -strip "PNG24:${temp}" 2>/dev/null || { rm -f "$temp"; return 1; }
-    printf '\033_Ga=T,f=100,q=2;'"$(base64 -w0 "$temp")"'\033\\'
+    "$magick_bin" "$image" -auto-orient -filter Lanczos -resize '1920x1080^' -gravity "$gravity" \
+        -extent 1920x1080 -strip "PNG24:${temp}" 2>/dev/null || { rm -f "$temp"; return 1; }
+    encoded="$(base64 -w0 "$temp")"
+    printf '\033_Ga=T,f=100,c=%d,r=%d,q=2;%s\033\\' "$columns" "$rows" "$encoded"
     rm -f "$temp"
 }
 
 photo_render_iterm() {
-    local image="$1" magick_bin="$2" width="$3" height="$4" temp
+    local image="$1" magick_bin="$2" columns="$3" rows="$4" gravity="$5"
+    local temp encoded
     temp="$(mktemp --suffix=.png)" || return 1
-    "$magick_bin" "$image" -auto-orient -resize "${width}x${height}^" -gravity "${5:-center}" -extent "${width}x${height}" -strip "PNG24:${temp}" 2>/dev/null || { rm -f "$temp"; return 1; }
-    printf '\033]1337;File=inline=1;width=%d;height=%d:;%s\a' "$width" "$height" "$(base64 -w0 "$temp")"
+    "$magick_bin" "$image" -auto-orient -filter Lanczos -resize '1920x1080^' -gravity "$gravity" \
+        -extent 1920x1080 -strip "PNG24:${temp}" 2>/dev/null || { rm -f "$temp"; return 1; }
+    encoded="$(base64 -w0 "$temp")"
+    printf '\033]1337;File=inline=1;width=%d;height=%d:;%s\a' "$columns" "$rows" "$encoded"
     rm -f "$temp"
+}
+
+photo_prepare_terminal_image() {
+    local image="$1" magick_bin="$2" gravity="$3" temp
+    temp="$(mktemp --suffix=.png)" || return 1
+    if ! "$magick_bin" "$image" -auto-orient -filter Lanczos -resize '1920x1080^' -gravity "$gravity" \
+        -extent 1920x1080 -strip "PNG24:${temp}" 2>/dev/null; then
+        rm -f "$temp"
+        return 1
+    fi
+    printf '%s\n' "$temp"
+}
+
+photo_terminal_size() {
+    local columns="${COLUMNS:-80}" lines="${LINES:-24}" detected_columns detected_lines
+    if read -r detected_lines detected_columns < <(stty size 2>/dev/null); then
+        [[ "$detected_columns" =~ ^[0-9]+$ ]] && columns="$detected_columns"
+        [[ "$detected_lines" =~ ^[0-9]+$ ]] && lines="$detected_lines"
+    fi
+    [[ "$columns" =~ ^[0-9]+$ ]] || columns=80
+    [[ "$lines" =~ ^[0-9]+$ ]] || lines=24
+
+    local max_columns=$((columns - 4))
+    local max_rows=$((lines - 6))
+    ((max_columns > 100)) && max_columns=100
+    ((max_rows > 30)) && max_rows=30
+    ((max_columns < 16)) && max_columns=16
+    ((max_rows < 8)) && max_rows=8
+
+    # Terminal cells are roughly twice as tall as they are wide.
+    local rows_from_width=$((max_columns * 9 / 32))
+    if ((rows_from_width < max_rows)); then
+        max_rows="$rows_from_width"
+    else
+        max_columns=$((max_rows * 32 / 9))
+    fi
+    ((max_columns >= 16)) || max_columns=16
+    ((max_rows >= 8)) || max_rows=8
+    printf '%d %d\n' "$max_columns" "$max_rows"
 }
 
 photo_show_thumbnail() {
@@ -59,66 +103,75 @@ photo_show_thumbnail() {
         bottom) crop_gravity=south ;;
         *) die "Invalid image crop setting '${crop_gravity}'." ;;
     esac
-    local thumbnail_width=64
-    local thumbnail_height=36
-    local terminal_columns="${COLUMNS:-80}"
+    local display_columns display_rows
+    read -r display_columns display_rows < <(photo_terminal_size)
+    local thumbnail_width="$display_columns"
+    local thumbnail_height=$((thumbnail_width * 9 / 16))
+    ((thumbnail_height % 2 == 0)) || thumbnail_height=$((thumbnail_height + 1))
     local use_truecolor=0
 
     if [[ ! -t 1 || -z "$magick_bin" ]]; then
         return 0
     fi
 
-    if [[ "$terminal_columns" =~ ^[0-9]+$ ]] && ((terminal_columns < thumbnail_width + 4)); then
-        thumbnail_width=$((terminal_columns - 2))
-        ((thumbnail_width % 2 == 0)) || thumbnail_width=$((thumbnail_width - 1))
-        ((thumbnail_width >= 2)) || thumbnail_width=2
-        thumbnail_height=$((thumbnail_width * 9 / 16))
-        ((thumbnail_height % 2 == 0)) || thumbnail_height=$((thumbnail_height + 1))
-    fi
-
     if [[ "${COLORTERM:-}" == "truecolor" || "${COLORTERM:-}" == "24bit" ]]; then
+        use_truecolor=1
+    elif [[ "${TERM:-}" =~ ^(xterm-256color|screen-256color|tmux-256color|alacritty|wezterm|foot|kitty|xterm-kitty|rxvt-unicode-256color)$ ]]; then
         use_truecolor=1
     fi
 
-    # Preferred terminal-native image protocols. Each renderer receives a
-    # locally cropped copy and the original photograph is never modified.
+    # Prefer pixel-based terminal protocols before character-cell renderers.
     if [[ -n "${KITTY_WINDOW_ID:-}" || "${TERM:-}" == *kitty* ]]; then
-        if photo_render_kitty "$image" "$magick_bin" "$thumbnail_width" "$thumbnail_height" "$crop_gravity"; then
+        if photo_render_kitty "$image" "$magick_bin" "$display_columns" "$display_rows" "$crop_gravity"; then
             printf '\033[0m\n'
             return 0
         fi
     fi
 
     if [[ "${TERM:-}" == *sixel* || -n "${SIXEL_SUPPORT:-}" ]] && command -v chafa >/dev/null 2>&1; then
-        if chafa --format=sixels --size "${thumbnail_width}x${thumbnail_height}" --crop="16:9" "$image" >/dev/null 2>&1; then
-            chafa --format=sixels --size "${thumbnail_width}x${thumbnail_height}" --crop="16:9" "$image"
-            printf '\033[0m\n'
-            return 0
+        local prepared_image
+        if prepared_image="$(photo_prepare_terminal_image "$image" "$magick_bin" "$crop_gravity")"; then
+            if chafa --format=sixels --size "${display_columns}x${display_rows}" "$prepared_image"; then
+                rm -f "$prepared_image"
+                printf '\033[0m\n'
+                return 0
+            fi
+            rm -f "$prepared_image"
         fi
     fi
 
     if [[ "${TERM_PROGRAM:-}" == "iTerm.app" || "${LC_TERMINAL:-}" == "iTerm2" ]]; then
-        if photo_render_iterm "$image" "$magick_bin" "$thumbnail_width" "$thumbnail_height" "$crop_gravity"; then
+        if photo_render_iterm "$image" "$magick_bin" "$display_columns" "$display_rows" "$crop_gravity"; then
             printf '\033[0m\n'
             return 0
         fi
     fi
 
     if command -v chafa >/dev/null 2>&1; then
-        if chafa --format=symbols --size "${thumbnail_width}x${thumbnail_height}" --colors=full "$image"; then
-            printf '\033[0m\n'
-            return 0
+        local prepared_image
+        if prepared_image="$(photo_prepare_terminal_image "$image" "$magick_bin" "$crop_gravity")"; then
+            if chafa --format=symbols --size "${display_columns}x${display_rows}" --colors=full "$prepared_image"; then
+                rm -f "$prepared_image"
+                printf '\033[0m\n'
+                return 0
+            fi
+            rm -f "$prepared_image"
         fi
     fi
 
     if command -v viu >/dev/null 2>&1; then
-        if viu -w "$thumbnail_width" -h "$thumbnail_height" "$image"; then
-            printf '\033[0m\n'
-            return 0
+        local prepared_image
+        if prepared_image="$(photo_prepare_terminal_image "$image" "$magick_bin" "$crop_gravity")"; then
+            if viu -w "$display_columns" -h "$display_rows" "$prepared_image"; then
+                rm -f "$prepared_image"
+                printf '\033[0m\n'
+                return 0
+            fi
+            rm -f "$prepared_image"
         fi
     fi
 
-    if ! "$magick_bin" "$image" -auto-orient \
+    if ! "$magick_bin" "$image" -auto-orient -filter Lanczos \
         -resize "${thumbnail_width}x${thumbnail_height}^" \
         -gravity "$crop_gravity" -extent "${thumbnail_width}x${thumbnail_height}" \
         -depth 8 txt:- 2>/dev/null |
@@ -176,18 +229,20 @@ photo_picker_choose() {
     fi
 
     while :; do
+        printf '\033[0m\033[2J\033[H'
         scene_label="$(photo_scene_label "${LIB_PRESETS[$index]}" "${LIB_NAMES[$index]}")"
         printf '\n%s%s── Choose your scene%s  (%d/%d)\n' "$C_BOLD" "$C_ACCENT" "$C_RESET" "$((index + 1))" "$count"
         printf '   %s\n   %s  ·  %s\n\n' "$scene_label" "${LIB_NAMES[$index]}" "${LIB_META[$index]}"
         photo_show_thumbnail "${LIB_PATHS[$index]}" "$magick_bin" "$crop_gravity"
         printf '\n  [Enter] choose this frame   [n] next   [p] previous   [1-%d] jump   [q] cancel\n> ' "$count"
-        IFS= read -r input || die "Could not read the selected scene."
+        IFS= read -r input || { printf '\033[0m'; die "Could not read the selected scene."; }
 
         case "${input,,}" in
-            "") PHOTO_SELECTION="$index"; return 0 ;;
+            "") printf '\033[0m'; PHOTO_SELECTION="$index"; return 0 ;;
             n|next) index=$(((index + 1) % count)) ;;
             p|prev|previous) index=$(((index + count - 1) % count)) ;;
             q|quit)
+                printf '\033[0m'
                 log_info "Installation cancelled before making changes."
                 exit 0
                 ;;

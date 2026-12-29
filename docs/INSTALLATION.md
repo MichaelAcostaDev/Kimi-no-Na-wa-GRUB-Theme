@@ -37,7 +37,7 @@ Re-run the same command later to pick a different photograph. If no usable photo
 | `--dry-run` | Print the plan without writing |
 | `-y`, `--yes` | No prompts (uses image 1, or `--background`) |
 
-The interactive picker shows an aspect-correct thumbnail using the same configured crop as installation, plus a scene suggestion (`TOKYO`, `KATAWAREDOKI`, or `TIAMAT`). It adapts to terminal width and uses 24-bit color when available, falling back to the widely supported 256-color palette.
+The interactive picker shows the photograph using Kitty, Sixel, or iTerm2 inline-image graphics when supported, then Chafa/viu, and finally an ANSI truecolor or 256-color preview. It adapts to terminal size and applies the configured install crop; install `chafa` for a sharper preview in terminals without an inline-image protocol. ANSI is necessarily lower resolution than pixel-based terminal graphics.
 
 ### Image conversion dependency
 

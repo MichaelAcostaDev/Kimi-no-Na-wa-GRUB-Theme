@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${ROOT}/scripts/lib/common.sh"
+source "${ROOT}/scripts/lib/photo-picker.sh"
 
 pass=0
 fail=0
@@ -67,6 +68,27 @@ invalid_image_check() {
     rm -rf "$tmp"
 }
 
+terminal_render_check() {
+    local columns rows tmp image before after payload
+    read -r columns rows < <(COLUMNS=120 LINES=40 photo_terminal_size)
+    ((columns >= 90 && rows >= 20)) || return 1
+    read -r columns rows < <(COLUMNS=80 LINES=24 photo_terminal_size)
+    ((columns >= 48 && columns <= 76 && rows >= 12 && rows <= 18)) || return 1
+
+    command -v magick >/dev/null 2>&1 || return 0
+    tmp="$(mktemp -d)"
+    image="${tmp}/source still.png"
+    magick -size 320x180 gradient:'#4b75a3-#10152f' "$image"
+    before="$(sha256sum "$image")"
+    payload="$(photo_render_kitty "$image" magick 64 18 center)" || {
+        rm -rf "$tmp"
+        return 1
+    }
+    after="$(sha256sum "$image")"
+    rm -rf "$tmp"
+    [[ "$payload" == *"c=64,r=18,q=2;"* && "$before" == "$after" ]]
+}
+
 dry_run_check() {
     local tmp="$ROOT/.tmp-validation-$$"
     mkdir -p "$tmp/boot/grub/themes" "$tmp/etc/default" "$tmp/sys/firmware"
@@ -105,6 +127,7 @@ check 'Theme presets and timeout references' theme_check
 check 'Opaque RGB PNG assets' png_check
 check 'Space-containing image conversion' filenames_check
 check 'Unreadable image rejection' invalid_image_check
+check 'Terminal image sizing and non-destructive rendering' terminal_render_check
 check 'Isolated installation dry-run' dry_run_check
 check 'No Python or Cairo workflow references' python_reference_check
 check 'Real GRUB/QEMU preview (when tools are installed)' preview_check

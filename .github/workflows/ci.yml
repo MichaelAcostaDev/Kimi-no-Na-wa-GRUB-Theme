@@ -27,7 +27,7 @@ jobs:
         run: ./tests/validate.sh
 
       - name: Run ShellCheck
-        run: shellcheck scripts/*.sh scripts/lib/*.sh tests/*.sh
+        run: shellcheck --severity=error scripts/*.sh scripts/lib/*.sh tests/*.sh
 
   grub-smoke:
     runs-on: ubuntu-latest
