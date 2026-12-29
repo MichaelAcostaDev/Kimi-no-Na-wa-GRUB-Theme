@@ -119,7 +119,9 @@ if ((no_preview == 0)); then
             1280x720.png) width=1280; height=720 ;;
             *) continue ;;
         esac
-        python3 "${SCRIPT_DIR}/render-preview.py" --preset "$preset" \
+        preview_preset="${scene}"
+        [[ "$preview_preset" == "comet" ]] && preview_preset="sky"
+        bash "${SCRIPT_DIR}/render-preview.sh" --preset "${preview_preset}" \
             --background "$dest" \
             --output "${KIMI_PROJECT_ROOT}/previews/local/${dest##*/}" \
             --width "$width" --height "$height"
