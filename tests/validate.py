@@ -22,7 +22,6 @@ Validates:
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import shutil
@@ -480,39 +479,6 @@ def validate_executable_permissions() -> None:
     print("[ OK ] Shell script executable permissions verified.")
 
 
-def test_pillow_backend() -> None:
-    print("[TEST] Verifying Pillow backend conversion...")
-    try:
-        from PIL import Image
-    except ImportError:
-        raise AssertionError("Pillow is required in the validation environment")
-
-    sys.path.insert(0, str(SCRIPTS / "lib"))
-    import image_library
-
-    with tempfile.TemporaryDirectory(prefix="kimi-pillow-test-") as td:
-        folder = Path(td)
-        src = folder / "Pillow Special Image.JPG"
-        dest = folder / "processed.png"
-        with Image.new("RGB", (640, 360), (18, 42, 91)) as im:
-            im.save(src, format="JPEG")
-
-        original = image_library.magick_bin
-        try:
-            image_library.magick_bin = lambda: None
-            process = image_library.process_image(src, dest, 1280, 720, "center", "none")
-        finally:
-            image_library.magick_bin = original
-
-        assert process == dest
-        assert dest.is_file()
-        assert dest.read_bytes()[25] == 2
-        with Image.open(dest) as im:
-            assert im.size == (1280, 720)
-            assert im.mode == "RGB"
-    print("[ OK ] Pillow backend conversion passed.")
-
-
 def git_ignored(relpath: str) -> bool:
     chk = subprocess.run(["git", "check-ignore", "-q", relpath], cwd=str(ROOT))
     return chk.returncode == 0
@@ -541,13 +507,13 @@ def test_image_library_workflow() -> None:
     assert keep.returncode != 0, "theme/elements/Themes/.gitkeep must remain tracked"
 
     help_res = subprocess.run(
-        [sys.executable, str(SCRIPTS / "process-background.py"), "--help"],
+        ["bash", str(SCRIPTS / "process-background.sh"), "--help"],
         capture_output=True,
         text=True,
     )
     assert help_res.returncode == 0, help_res.stderr
     adv = subprocess.run(
-        [sys.executable, str(SCRIPTS / "import-scene.py"), "--help"],
+        ["bash", str(SCRIPTS / "import-scene.sh"), "--help"],
         capture_output=True,
         text=True,
     )
@@ -590,26 +556,27 @@ def test_image_library_workflow() -> None:
         env["NO_COLOR"] = "1"
 
         listed = subprocess.run(
-            [sys.executable, str(SCRIPTS / "process-background.py"), "--list-json", "--library", str(lib)],
+            ["bash", str(SCRIPTS / "process-background.sh"), "--list0", "--library", str(lib)],
             capture_output=True,
-            text=True,
             env=env,
         )
         assert listed.returncode == 0, listed.stderr
-        records = json.loads(listed.stdout)
+        fields = listed.stdout.decode().split("\0")
+        records = [fields[index:index + 4] for index in range(0, len(fields) - 1, 4)]
         assert len(records) == 6, f"Expected 5 usable plus 1 unreadable record, got {len(records)}"
-        names = {rec["name"] for rec in records}
+        names = {rec[1] for rec in records}
         assert "sky 02.jpg" in names
         assert "invalid.png" in names
         assert "favorite-scene.webp" in names
+        assert next(rec for rec in records if rec[1] == "invalid.png")[3].startswith("unreadable:")
 
         space_src = lib / "sky 02.jpg"
         before = space_src.read_bytes()
         out_png = gen / "sky-02-1920x1080.png"
         conv = subprocess.run(
             [
-                sys.executable,
-                str(SCRIPTS / "process-background.py"),
+                "bash",
+                str(SCRIPTS / "process-background.sh"),
                 "--process",
                 str(space_src),
                 "--output",
@@ -632,6 +599,14 @@ def test_image_library_workflow() -> None:
         assert out_png.read_bytes()[25] == 2, "Converted PNG must be opaque RGB (color_type=2)"
         assert space_src.read_bytes() == before, "Original image must not be modified"
 
+        image_info = subprocess.run(
+            ["identify", "-format", "%w|%h", str(out_png)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert image_info.stdout == "1920|1080"
+
         preview_dir = Path(td) / "personal-previews"
         preview_dir.mkdir(parents=True, exist_ok=True)
         local_preview = subprocess.run(
@@ -645,13 +620,13 @@ def test_image_library_workflow() -> None:
         assert any(preview_dir.glob("1280x720-*-menu.png")), "Missing 1280x720 local menu preview"
 
         dry = subprocess.run(
-            ["bash", str(SCRIPTS / "install.sh"), "--yes", "--dry-run", "--background", "2"],
+            ["bash", str(SCRIPTS / "install.sh"), "--yes", "--dry-run", "--background", "sky 02.jpg"],
             capture_output=True,
             text=True,
             env=env,
         )
         assert dry.returncode == 0, dry.stderr + dry.stdout
-        assert "sky 02.jpg" in dry.stdout
+        assert "sky 02.jpg" in dry.stdout, dry.stdout
         assert "Convert a copy" in dry.stdout
 
         empty = Path(td) / "empty"
@@ -741,7 +716,6 @@ def main() -> int:
         validate_bash_syntax()
         validate_preview_set()
         validate_executable_permissions()
-        test_pillow_backend()
         test_image_library_workflow()
         test_library_mock_install()
         test_mock_lifecycle("arch", "/boot/grub", use_efi_stub=False)
