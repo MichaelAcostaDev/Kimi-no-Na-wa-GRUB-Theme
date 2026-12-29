@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [2.1.1] - 2026-12-28
 
 ### Changed — Release readiness pass
-- **Previews:** Added current 1920×1080, 1280×720, long-entry, Tokyo, Sky, and fallback public previews generated from deterministic synthetic backgrounds. They are explicitly identified as static Cairo previews, not actual GRUB screenshots or film imagery.
+- **Previews:** Added current 1920×1080, 1280×720, long-entry, Tokyo, Sky, and fallback public previews generated from deterministic synthetic backgrounds. Added `previews/real-grub-qemu.png`, a captured real-GRUB framebuffer from the CI rescue ISO. Synthetic previews are not film imagery.
 - **CI:** Added `.github/workflows/ci.yml` for Python/Bash syntax, asset validation, ImageMagick/Pillow conversion, mock-root lifecycle tests, preview generation, and an optional GRUB rescue ISO/QEMU smoke job.
 - **Compatibility docs:** Removed obsolete resolution references and documented the distinction between static previews and live GRUB validation.
 - **Validation:** Added a Pillow backend test and corrected image-library parsing used by system diagnostics.

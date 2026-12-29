@@ -462,11 +462,12 @@ def validate_preview_set() -> None:
         "preview-tokyo.png",
         "preview-sky.png",
         "preview-fallback.png",
+        "real-grub-qemu.png",
     )
     for name in required:
         path = ROOT / "previews" / name
         assert path.is_file() and path.stat().st_size > 0, f"Missing public preview: {name}"
-    print("[ OK ] Required synthetic public preview set exists.")
+    print("[ OK ] Required synthetic preview set and real-GRUB capture exist.")
 
 
 def validate_executable_permissions() -> None:

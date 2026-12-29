@@ -14,6 +14,12 @@ A native **GRUB 2** bootloader theme built around authentic stills from Makoto S
 |:---:|:---:|:---:|
 | ![Tokyo preset preview](previews/preview-tokyo.png) | ![Sky preset preview](previews/preview-sky.png) | ![Fallback preset preview](previews/preview-fallback.png) |
 
+**Actual GRUB rendering (smoke-tested in headless QEMU):**
+
+![Real GRUB rendering captured in QEMU](previews/real-grub-qemu.png)
+
+The image above is a framebuffer capture from the CI rescue ISO. It is not a static Cairo approximation or a film still.
+
 ---
 
 ## Normal installation
