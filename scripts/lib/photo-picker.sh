@@ -30,6 +30,23 @@ photo_scene_label() {
     esac
 }
 
+photo_render_kitty() {
+    local image="$1" magick_bin="$2" width="$3" height="$4"
+    local temp
+    temp="$(mktemp --suffix=.png)" || return 1
+    "$magick_bin" "$image" -auto-orient -resize "${width}x${height}^" -gravity "${5:-center}" -extent "${width}x${height}" -strip "PNG24:${temp}" 2>/dev/null || { rm -f "$temp"; return 1; }
+    printf '\033_Ga=T,f=100,q=2;'"$(base64 -w0 "$temp")"'\033\\'
+    rm -f "$temp"
+}
+
+photo_render_iterm() {
+    local image="$1" magick_bin="$2" width="$3" height="$4" temp
+    temp="$(mktemp --suffix=.png)" || return 1
+    "$magick_bin" "$image" -auto-orient -resize "${width}x${height}^" -gravity "${5:-center}" -extent "${width}x${height}" -strip "PNG24:${temp}" 2>/dev/null || { rm -f "$temp"; return 1; }
+    printf '\033]1337;File=inline=1;width=%d;height=%d:;%s\a' "$width" "$height" "$(base64 -w0 "$temp")"
+    rm -f "$temp"
+}
+
 photo_show_thumbnail() {
     local image="$1"
     local magick_bin="$2"
@@ -61,6 +78,44 @@ photo_show_thumbnail() {
 
     if [[ "${COLORTERM:-}" == "truecolor" || "${COLORTERM:-}" == "24bit" ]]; then
         use_truecolor=1
+    fi
+
+    # Preferred terminal-native image protocols. Each renderer receives a
+    # locally cropped copy and the original photograph is never modified.
+    if [[ -n "${KITTY_WINDOW_ID:-}" || "${TERM:-}" == *kitty* ]]; then
+        if photo_render_kitty "$image" "$magick_bin" "$thumbnail_width" "$thumbnail_height" "$crop_gravity"; then
+            printf '\033[0m\n'
+            return 0
+        fi
+    fi
+
+    if [[ "${TERM:-}" == *sixel* || -n "${SIXEL_SUPPORT:-}" ]] && command -v chafa >/dev/null 2>&1; then
+        if chafa --format=sixels --size "${thumbnail_width}x${thumbnail_height}" --crop="16:9" "$image" >/dev/null 2>&1; then
+            chafa --format=sixels --size "${thumbnail_width}x${thumbnail_height}" --crop="16:9" "$image"
+            printf '\033[0m\n'
+            return 0
+        fi
+    fi
+
+    if [[ "${TERM_PROGRAM:-}" == "iTerm.app" || "${LC_TERMINAL:-}" == "iTerm2" ]]; then
+        if photo_render_iterm "$image" "$magick_bin" "$thumbnail_width" "$thumbnail_height" "$crop_gravity"; then
+            printf '\033[0m\n'
+            return 0
+        fi
+    fi
+
+    if command -v chafa >/dev/null 2>&1; then
+        if chafa --format=symbols --size "${thumbnail_width}x${thumbnail_height}" --colors=full "$image"; then
+            printf '\033[0m\n'
+            return 0
+        fi
+    fi
+
+    if command -v viu >/dev/null 2>&1; then
+        if viu -w "$thumbnail_width" -h "$thumbnail_height" "$image"; then
+            printf '\033[0m\n'
+            return 0
+        fi
     fi
 
     if ! "$magick_bin" "$image" -auto-orient \

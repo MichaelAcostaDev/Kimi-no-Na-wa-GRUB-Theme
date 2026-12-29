@@ -135,7 +135,7 @@ insmod all_video
 insmod gfxmenu
 insmod gfxterm
 insmod png
-set gfxmode=${RESOLUTION}x32,auto
+set gfxmode=${RESOLUTION},auto
 set gfxpayload=keep
 EOF
 for font in "${theme_root}/"*.pf2; do
@@ -212,7 +212,7 @@ actual_resolution="$("${IDENTIFY_COMMAND[@]}" -format '%wx%h' "$OUTPUT" 2>/dev/n
 
 if [[ -n "$ANIMATION" ]]; then
     frame_paths=("$first_frame")
-    for frame in {1..7}; do
+    for frame in {1..20}; do
         sleep 1
         frame_path="${work_dir}/frame-$(printf '%02d' "$frame").ppm"
         capture_frame "$frame_path"
