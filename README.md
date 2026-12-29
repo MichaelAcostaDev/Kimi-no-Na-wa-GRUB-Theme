@@ -14,13 +14,6 @@ A native **GRUB 2** bootloader theme built around authorized stills from Makoto 
 |:---:|:---:|:---:|
 | ![Tokyo preset preview](previews/preview-tokyo.png) | ![Sky preset preview](previews/preview-sky.png) | ![Fallback preset preview](previews/preview-fallback.png) |
 
-**Actual GRUB framebuffer smoke test (headless QEMU, 640×480):**
-
-![Real GRUB rendering captured in QEMU](previews/real-grub-qemu.png)
-
-This is a real framebuffer capture, but its low-resolution, single-entry smoke-test setup is not a full layout preview. Run the actual preview command below for the selected scene, target resolution, and countdown.
-
----
 
 ## Normal installation
 
