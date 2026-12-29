@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick python3-pillow python3-cairo
+
+      - name: Verify Python syntax
+        run: python3 -m compileall -q scripts tests
+
+      - name: Verify Bash syntax
+        run: bash -n scripts/*.sh scripts/lib/*.sh
+
+      - name: Run release validation suite
+        run: python3 tests/validate.py
+
+      - name: Regenerate public previews
+        run: python3 scripts/render-preview.py
+
+      - name: Upload previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-previews
+          path: previews/*.png
+          if-no-files-found: error
+
+  grub-smoke:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GRUB and QEMU smoke-test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y grub-common grub-pc-bin grub-rescue-pc qemu-system-x86 xorriso mtools socat imagemagick
+
+      - name: Build and boot a GRUB rescue ISO
+        run: |
+          set -e
+          rm -rf build/ci-grub-iso build/ci-grub.iso
+          mkdir -p build/ci-grub-iso/boot/grub/themes/kimi-no-na-wa
+          cp -a theme/. build/ci-grub-iso/boot/grub/themes/kimi-no-na-wa/
+          cat > build/ci-grub-iso/boot/grub/grub.cfg <<'GRUBEOF'
+          set timeout=5
+          insmod gfxmenu
+          insmod gfxterm
+          insmod png
+          set gfxmode=1280x720
+          set theme=(cd)/boot/grub/themes/kimi-no-na-wa/theme.txt
+          terminal_output gfxterm
+          menuentry 'Kimi no Na wa Theme Smoke Test' {
+              echo 'GRUB theme ISO booted successfully'
+          }
+          GRUBEOF
+          grub-mkrescue -o build/ci-grub.iso build/ci-grub-iso
+          qemu-system-x86_64 -machine accel=tcg -m 256 -cdrom build/ci-grub.iso -daemonize -pidfile build/qemu.pid -display none -vnc 127.0.0.1:1 -monitor unix:build/qemu-monitor,server=on,wait=off -serial none -no-reboot
+          sleep 20
+          printf 'screendump build/grub-real.ppm\nquit\n' | socat - UNIX-CONNECT:build/qemu-monitor >/dev/null
+          convert build/grub-real.ppm build/grub-real.png
+
+      - name: Upload GRUB smoke-test ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: grub-smoke-iso
+          path: |
+            build/ci-grub.iso
+            build/grub-real.png
+          if-no-files-found: error

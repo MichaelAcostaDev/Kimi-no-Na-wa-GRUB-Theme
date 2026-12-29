@@ -37,3 +37,5 @@ Thumbs.db
 # Temporary / test artifacts
 *.tmp
 *.bak
+build/ci-grub*
+build/ci-grub-*/

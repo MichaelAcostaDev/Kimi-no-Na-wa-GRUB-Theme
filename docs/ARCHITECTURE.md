@@ -37,7 +37,7 @@ fi
 ```
 **Consequence:** Storing `.pf2` fonts solely under `theme/fonts/` or PNGs solely under `theme/backgrounds/` would cause `grub-mkconfig` to omit `loadfont` and `insmod png`, silently breaking fonts and backgrounds on real boots.
 
-**Our decision:** Place `background.png` and all `*.pf2` files directly in `theme/` root while keeping optional resolution variants in `theme/backgrounds/`, styled-box slices in `theme/elements/`, and OS icons in `theme/icons/` (the hardcoded directory GRUB expects for `--class` matching). This makes `theme/` 100% directly consumable by `grub-mkconfig`, `grub2-theme-preview`, and manual copies.
+**Our decision:** Place `background.png` and all `*.pf2` files directly in `theme/` root, keep styled-box slices in `theme/elements/`, and keep OS icons in `theme/icons/` (the hardcoded directory GRUB expects for `--class` matching). This makes `theme/` directly consumable by `grub-mkconfig`, `grub2-theme-preview`, and manual copies. Resolution variants are generated copies, not separate committed assets.
 
 ### B. `theme_loader.c` requires integer percentages
 GRUB's geometry parser handles `p%`, `x`, and `p%+x` / `p%-x` using integer arithmetic (`grub_signed_to_fixed(num)`). Floating-point percentages such as `6.5%` are invalid.
