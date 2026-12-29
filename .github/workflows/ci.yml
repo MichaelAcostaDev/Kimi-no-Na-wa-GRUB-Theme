@@ -70,9 +70,10 @@ jobs:
           GRUBEOF
           grub-mkrescue -o build/ci-grub.iso build/ci-grub-iso
           qemu-system-x86_64 -machine accel=tcg -m 256 -cdrom build/ci-grub.iso -daemonize -pidfile build/qemu.pid -display none -vnc 127.0.0.1:1 -monitor unix:build/qemu-monitor,server=on,wait=off -serial none -no-reboot
-          sleep 20
-          printf 'screendump build/grub-real.ppm\nquit\n' | socat - UNIX-CONNECT:build/qemu-monitor >/dev/null
-          convert build/grub-real.ppm build/grub-real.png
+          sleep 30
+          printf 'screendump %s/build/grub-real.ppm\nquit\n' "$GITHUB_WORKSPACE" | socat - UNIX-CONNECT:"$GITHUB_WORKSPACE/build/qemu-monitor" >/dev/null
+          test -s "$GITHUB_WORKSPACE/build/grub-real.ppm"
+          convert "$GITHUB_WORKSPACE/build/grub-real.ppm" build/grub-real.png
 
       - name: Upload GRUB smoke-test ISO
         uses: actions/upload-artifact@v4
