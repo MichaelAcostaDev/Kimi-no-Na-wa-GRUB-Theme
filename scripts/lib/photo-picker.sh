@@ -32,7 +32,7 @@ photo_scene_label() {
 
 photo_render_kitty() {
     local image="$1" magick_bin="$2" columns="$3" rows="$4" gravity="$5"
-    local temp encoded chunk offset=0 chunk_size=4096 more
+    local temp encoded chunk offset=0 chunk_size=2048 more
     temp="$(mktemp --suffix=.png)" || return 1
     "$magick_bin" "$image" -auto-orient -filter Lanczos -resize '1920x1080^' -gravity "$gravity" \
         -extent 1920x1080 -strip "PNG24:${temp}" 2>/dev/null || { rm -f "$temp"; return 1; }
@@ -45,12 +45,13 @@ photo_render_kitty() {
         more=1
         ((offset >= ${#encoded})) && more=0
         if ((offset == ${#chunk})); then
-            printf '\033_Ga=T,f=100,c=%d,r=%d,q=2,m=%d;%s\033\\' \
+            printf '\033_Ga=T,f=100,t=d,s=1920,v=1080,c=%d,r=%d,C=1,q=2,m=%d;%s\033\\' \
                 "$columns" "$rows" "$more" "$chunk"
         else
             printf '\033_Gm=%d;%s\033\\' "$more" "$chunk"
         fi
     done
+    printf '\033[%dB\r' "$rows"
 }
 
 photo_supports_kitty_graphics() {
