@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Faithful Cairo preview renderer for the Kimi no Na wa GRUB 2 theme.
+"""Static Cairo mockup renderer for the Kimi no Na wa GRUB 2 theme.
 
 Reads ANY theme.txt preset and renders the ACTUAL assets (background image,
 elements/header.png, 9-slice styled boxes, icons/*.png) at any target
@@ -12,8 +12,8 @@ Supports both:
 - Local scene previews via --preset / --background / --output (called by
   scripts/import-scene.sh and saved under gitignored previews/local/)
 
-NOTE: This is a static visual verification tool, NOT a bootloader replacement.
-For live GRUB VM testing, use grub2-theme-preview or QEMU (docs/COMPATIBILITY.md).
+NOTE: These Cairo mockups do not reproduce GRUB's exact font/widget rendering or
+live timeout. Use scripts/preview-grub.sh for an actual GRUB framebuffer preview.
 """
 
 from __future__ import annotations
@@ -397,7 +397,7 @@ def render_from_preset(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render static GRUB 2 theme preview.")
+    parser = argparse.ArgumentParser(description="Render a static Cairo mockup of the GRUB 2 theme.")
     parser.add_argument("--preset", type=Path, default=None, help="Specific theme.txt preset path")
     parser.add_argument("--background", type=Path, default=None, help="Specific PNG background path")
     parser.add_argument("--output", type=Path, default=None, help="Output PNG path")

@@ -15,7 +15,7 @@ You do **not** need to run system checks, `import-scene.sh`, preview renderers, 
 2. Detects UEFI or BIOS when `/sys/firmware/efi` is present.
 3. Checks `gfxmenu`, `gfxterm`, `png`, and `font` modules when they can be found.
 4. Discovers supported files in `theme/elements/Themes/`.
-5. Opens a guided terminal frame picker with true-color previews when multiple photographs exist. Browse using `n`/`p`, jump by number, then press Enter to confirm; an empty library does not silently install the fallback.
+5. Opens a guided terminal frame picker with color previews when multiple photographs exist. Browse using `n`/`p`, jump by number, then press Enter to confirm; an empty library does not silently install the fallback.
 6. Converts a **copy** of the selection to an opaque RGB PNG (originals are never overwritten).
 7. Copies runtime assets only (library stills are not copied into `/boot`).
 8. Backs up `/etc/default/grub` and a `grub.cfg` snapshot.
@@ -37,7 +37,7 @@ Re-run the same command later to pick a different photograph. If no usable photo
 | `--dry-run` | Print the plan without writing |
 | `-y`, `--yes` | No prompts (uses image 1, or `--background`) |
 
-The interactive picker shows a color thumbnail plus a scene suggestion (`TOKYO`, `KATAWAREDOKI`, or `TIAMAT`). It requires a terminal that supports 24-bit color; if color thumbnails are unavailable, filenames and image dimensions remain visible.
+The interactive picker shows an aspect-correct thumbnail using the same configured crop as installation, plus a scene suggestion (`TOKYO`, `KATAWAREDOKI`, or `TIAMAT`). It adapts to terminal width and uses 24-bit color when available, falling back to the widely supported 256-color palette.
 
 ### Image conversion dependency
 
@@ -60,7 +60,7 @@ python3 scripts/render-preview.py --local --image 'favorite scene.png'
 python3 scripts/render-preview.py --local --output-dir /tmp/kimi-previews
 ```
 
-The preview command discovers the same files in `theme/elements/Themes/`, processes the selected image through the installer conversion pipeline, and writes menu and long-name previews at 1920×1080 and 1280×720 under gitignored `previews/local/`. It does not modify source images; generated local previews are not committed.
+The Cairo mockup command discovers the same files in `theme/elements/Themes/`, processes the selected image through the installer conversion pipeline, and writes menu and long-name mockups at 1920×1080 and 1280×720 under gitignored `previews/local/`. It does not modify source images; generated local previews are not committed. For an exact GRUB framebuffer and countdown preview, use `scripts/preview-grub.sh` as described in the compatibility guide.
 
 ### What the installer never does
 

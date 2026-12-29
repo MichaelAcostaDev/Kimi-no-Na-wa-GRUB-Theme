@@ -518,6 +518,13 @@ def test_image_library_workflow() -> None:
         text=True,
     )
     assert adv.returncode == 0, adv.stderr
+    preview_help = subprocess.run(
+        ["bash", str(SCRIPTS / "preview-grub.sh"), "--help"],
+        capture_output=True,
+        text=True,
+    )
+    assert preview_help.returncode == 0, preview_help.stderr
+    assert "--terminal" in preview_help.stdout and "--animation" in preview_help.stdout
 
     with tempfile.TemporaryDirectory(prefix="kimi-library-test-") as td:
         lib = Path(td) / "Themes"

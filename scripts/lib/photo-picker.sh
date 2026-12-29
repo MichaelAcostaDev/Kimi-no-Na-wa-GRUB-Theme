@@ -33,13 +33,41 @@ photo_scene_label() {
 photo_show_thumbnail() {
     local image="$1"
     local magick_bin="$2"
+    local crop_gravity="${3:-center}"
+    case "$crop_gravity" in
+        center) crop_gravity=center ;;
+        left) crop_gravity=west ;;
+        right) crop_gravity=east ;;
+        top) crop_gravity=north ;;
+        bottom) crop_gravity=south ;;
+        *) die "Invalid image crop setting '${crop_gravity}'." ;;
+    esac
+    local thumbnail_width=64
+    local thumbnail_height=36
+    local terminal_columns="${COLUMNS:-80}"
+    local use_truecolor=0
 
     if [[ ! -t 1 || -z "$magick_bin" ]]; then
         return 0
     fi
 
-    "$magick_bin" "$image" -auto-orient -thumbnail '40x20!' -depth 8 txt:- 2>/dev/null |
-        awk '
+    if [[ "$terminal_columns" =~ ^[0-9]+$ ]] && ((terminal_columns < thumbnail_width + 4)); then
+        thumbnail_width=$((terminal_columns - 2))
+        ((thumbnail_width % 2 == 0)) || thumbnail_width=$((thumbnail_width - 1))
+        ((thumbnail_width >= 2)) || thumbnail_width=2
+        thumbnail_height=$((thumbnail_width * 9 / 16))
+        ((thumbnail_height % 2 == 0)) || thumbnail_height=$((thumbnail_height + 1))
+    fi
+
+    if [[ "${COLORTERM:-}" == "truecolor" || "${COLORTERM:-}" == "24bit" ]]; then
+        use_truecolor=1
+    fi
+
+    if ! "$magick_bin" "$image" -auto-orient \
+        -resize "${thumbnail_width}x${thumbnail_height}^" \
+        -gravity "$crop_gravity" -extent "${thumbnail_width}x${thumbnail_height}" \
+        -depth 8 txt:- 2>/dev/null |
+        awk -v width="$thumbnail_width" -v truecolor="$use_truecolor" '
             NR == 1 { next }
             {
                 split($0, pixel, ": ")
@@ -52,16 +80,28 @@ photo_show_thumbnail() {
                 red[x, y] = rgb[1]
                 green[x, y] = rgb[2]
                 blue[x, y] = rgb[3]
-                if (y % 2 == 1) {
-                    for (col = 0; col < 40; col++) {
-                        printf "\033[38;2;%d;%d;%dm\033[48;2;%d;%d;%dm▀",
-                            red[col, y - 1], green[col, y - 1], blue[col, y - 1],
-                            red[col, y], green[col, y], blue[col, y]
+                if (x == width - 1 && y % 2 == 1) {
+                    for (col = 0; col < width; col++) {
+                        if (truecolor) {
+                            printf "\033[38;2;%d;%d;%dm\033[48;2;%d;%d;%dm▀",
+                                red[col, y - 1], green[col, y - 1], blue[col, y - 1],
+                                red[col, y], green[col, y], blue[col, y]
+                        } else {
+                            top = 16 + 36 * int(red[col, y - 1] / 51 + 0.5) \
+                                + 6 * int(green[col, y - 1] / 51 + 0.5) \
+                                + int(blue[col, y - 1] / 51 + 0.5)
+                            bottom = 16 + 36 * int(red[col, y] / 51 + 0.5) \
+                                + 6 * int(green[col, y] / 51 + 0.5) \
+                                + int(blue[col, y] / 51 + 0.5)
+                            printf "\033[38;5;%d;48;5;%dm▀", top, bottom
+                        }
                     }
                     printf "\033[0m\n"
                 }
             }
-        '
+        '; then
+        log_warn "Could not render a terminal preview for ${image}."
+    fi
 }
 
 photo_picker_choose() {
@@ -69,6 +109,7 @@ photo_picker_choose() {
     local index="${PHOTO_SELECTION:-0}"
     local input scene_label input_number
     local magick_bin=""
+    local crop_gravity="${CROP_GRAVITY:-center}"
 
     (( count > 1 )) || return 0
     [[ -t 0 && -t 1 ]] || return 0
@@ -83,7 +124,7 @@ photo_picker_choose() {
         scene_label="$(photo_scene_label "${LIB_PRESETS[$index]}" "${LIB_NAMES[$index]}")"
         printf '\n%s%s── Choose your scene%s  (%d/%d)\n' "$C_BOLD" "$C_ACCENT" "$C_RESET" "$((index + 1))" "$count"
         printf '   %s\n   %s  ·  %s\n\n' "$scene_label" "${LIB_NAMES[$index]}" "${LIB_META[$index]}"
-        photo_show_thumbnail "${LIB_PATHS[$index]}" "$magick_bin"
+        photo_show_thumbnail "${LIB_PATHS[$index]}" "$magick_bin" "$crop_gravity"
         printf '\n  [Enter] choose this frame   [n] next   [p] previous   [1-%d] jump   [q] cancel\n> ' "$count"
         IFS= read -r input || die "Could not read the selected scene."
 

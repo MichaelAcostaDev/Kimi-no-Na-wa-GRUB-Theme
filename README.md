@@ -2,9 +2,9 @@
 
 A native **GRUB 2** bootloader theme built around authorized stills from Makoto Shinkai's ***Your Name (Kimi no Na wa)*** — Tokyo cityscapes, *Katawaredoki* skies, and celestial compositions. Bundled images are ready for production installs and public previews; the installer can also use your own local stills.
 
-![Kimi no Na wa GRUB Theme — static 1920x1080 preview](previews/preview.png)
+![Kimi no Na wa GRUB Theme — Cairo layout mockup](previews/preview.png)
 
-> **Preview note:** public layout previews use the authorized stills bundled in `theme/elements/Themes/`; they are static Cairo renderings, not real GRUB screenshots. The separately captured QEMU image is identified below. Bundled image rights are separate from the code's MIT license; additional local stills remain gitignored unless explicitly authorized for distribution.
+> **Preview note:** the gallery below is a static Cairo layout mockup; it cannot reproduce GRUB's bitmap-font rasterization or live countdown exactly. Use `scripts/preview-grub.sh` for a framebuffer rendered by GRUB itself. Bundled image rights are separate from the code's MIT license; additional local stills remain gitignored unless explicitly authorized for distribution.
 
 | 1280×720 | Long boot entries |
 |:---:|:---:|
@@ -14,11 +14,11 @@ A native **GRUB 2** bootloader theme built around authorized stills from Makoto 
 |:---:|:---:|:---:|
 | ![Tokyo preset preview](previews/preview-tokyo.png) | ![Sky preset preview](previews/preview-sky.png) | ![Fallback preset preview](previews/preview-fallback.png) |
 
-**Actual GRUB rendering (smoke-tested in headless QEMU):**
+**Actual GRUB framebuffer smoke test (headless QEMU, 640×480):**
 
 ![Real GRUB rendering captured in QEMU](previews/real-grub-qemu.png)
 
-The image above is a framebuffer capture from the CI rescue ISO. It is not a static Cairo approximation or a film still.
+This is a real framebuffer capture, but its low-resolution, single-entry smoke-test setup is not a full layout preview. Run the actual preview command below for the selected scene, target resolution, and countdown.
 
 ---
 
@@ -44,7 +44,7 @@ To use a different still later, run `sudo ./scripts/install.sh` again and pick a
 
 If the library is empty, the installer does not silently change the boot theme: it explains that no personal photographs were found and asks for confirmation before using the bundled fallback. Non-interactive installs require `--background fallback` explicitly.
 
-When the installer sees multiple stills in a terminal, it opens a guided frame picker with color thumbnails. Use `n`/`p` to browse, a number to jump, Enter to choose, and `q` to cancel. Each frame is labeled with its suggested Tokyo, Katawaredoki, or Tiamat scene; `--background SPEC` remains available for scripts.
+When the installer sees multiple stills in a terminal, it opens a guided frame picker with aspect-correct color thumbnails using the configured install crop. Use `n`/`p` to browse, a number to jump, Enter to choose, and `q` to cancel. It adapts to terminal width and falls back to 256-color ANSI when true color is unavailable. Each frame is labeled with its suggested Tokyo, Katawaredoki, or Tiamat scene; `--background SPEC` remains available for scripts.
 
 Advanced diagnostics (`check-system.sh`, `--dry-run`, `import-scene.sh`, backup/restore) remain available but are **not** required for a normal install.
 ---
@@ -85,9 +85,26 @@ python3 scripts/render-preview.py --local --image 'yourname-animationscreencaps.
 python3 scripts/render-preview.py --local --output-dir /tmp/kimi-previews
 ```
 
-This uses the same discovery and conversion pipeline as the installer, writes 1920×1080 and 1280×720 menu and long-name previews to the gitignored `previews/local/` directory, and never copies or modifies the original photograph.
+This uses the same discovery and conversion pipeline as the installer, writes 1920×1080 and 1280×720 Cairo menu and long-name mockups to the gitignored `previews/local/` directory, and never copies or modifies the original photograph. For exact GRUB widget/font rendering and timer behavior, use `scripts/preview-grub.sh` below.
 
-Public `previews/*.png` files use the bundled authorized stills for static layout demonstrations, except the separately identified real-GRUB QEMU capture.
+### Preview the real GRUB menu in the terminal
+
+For a preview that uses GRUB's real fonts, icons, menu layout, and native countdown instead of the Cairo mockup:
+
+```bash
+./scripts/preview-grub.sh --preset tokyo \
+  --background theme/elements/Themes/yourname-animationscreencaps.com-116.jpg \
+  --resolution 1280x720 --terminal
+
+# Capture the real countdown updates as a GIF as well:
+./scripts/preview-grub.sh --preset sky \
+  --background theme/elements/Themes/yourname-animationscreencaps.com-144.jpg \
+  --resolution 1280x720 --animation /tmp/kimi-countdown.gif
+```
+
+The command builds a temporary rescue ISO, boots GRUB in QEMU, captures its framebuffer, and removes the temporary VM files. The terminal view is a color thumbnail of that same framebuffer; `--animation` records consecutive native countdown frames. Install the preview-only tools on Arch with `sudo pacman -S grub qemu-desktop xorriso mtools socat imagemagick`. The requested framebuffer mode must be supported by QEMU/GRUB or the command reports the actual mode rather than silently scaling the image.
+
+The static `previews/*.png` gallery remains useful for quick layout comparisons; the QEMU preview command is authoritative for real menu styling and countdown behavior.
 
 ---
 
@@ -161,7 +178,7 @@ Boot entries and unrelated `/etc/default/grub` keys are preserved. `grub.cfg` is
 - **Image permissions are scoped.** The bundled stills are authorized for distribution with this project; images added by users remain private by default and require their own redistribution rights.
 - **No animations.** GRUB is a static framebuffer. One background per installation.
 - **Secure Boot** may ignore custom `.pf2` fonts on some distros.
-- **Live boot testing:** static previews and mock-root tests are not proof of real framebuffer rendering. CI includes an optional GRUB rescue ISO/QEMU smoke job, but no real boot or screenshot claim is made unless that job produces and preserves a reviewed actual-GRUB capture. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+- **Live boot testing:** Cairo mockups and mock-root tests are not proof of real framebuffer rendering. CI includes an optional GRUB/QEMU smoke job that uploads the actual menu framebuffer and countdown GIF. Hardware-specific live boot behavior still depends on the system's graphics mode. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ---
 

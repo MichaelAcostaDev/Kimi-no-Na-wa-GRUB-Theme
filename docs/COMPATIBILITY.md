@@ -46,18 +46,21 @@ When UEFI **Secure Boot** is enabled (common on Debian, Ubuntu, and Fedora with 
 - `theme.txt` grammar, valid global & component properties, strict integer percentage dimensions matching GRUB's `theme_loader.c`.
 - All 64 9-slice element PNGs, `header.png`, opaque RGB `background.png` (`color_type=2`), and 25 icon PNGs (zero symlinks).
 - Binary PFF2 `NAME` headers matching every font referenced in `theme.txt`.
-- Bash syntax checks (`bash -n`) across all 6 shell scripts.
+- Bash syntax checks (`bash -n`) across all shell scripts.
 - Image library discovery, JPEG/WebP→opaque RGB PNG conversion, numbered background selection, and mock-root install that does not copy original stills into `/boot`.
 - Isolated mock-root end-to-end tests covering Arch (`/boot/grub`), Ubuntu (`/boot/grub`), and Fedora (`/boot/grub2` + EFI stub wrapper): preflight, dry-run, install, idempotent re-install, unrelated edit preservation, uninstall, backup creation, restore, and corrupted SHA-256 refusal.
-- Public visual layout renders (`previews/preview.png`, `preview-1280x720.png`, `preview-long-names.png`, plus Tokyo/Sky/fallback variants) use the bundled authorized stills with the actual theme assets and `theme.txt` geometry. They are static Cairo previews, not real GRUB screenshots.
-- Actual GRUB framebuffer smoke capture: `previews/real-grub-qemu.png`, produced by booting the CI rescue ISO in headless QEMU and screendumping the framebuffer.
+- Public visual layout renders (`previews/preview.png`, `preview-1280x720.png`, `preview-long-names.png`, plus Tokyo/Sky/fallback variants) are Cairo mockups. They are useful for quick comparison but do not reproduce GRUB's PFF2 font rasterization, menu widget rendering, or live countdown exactly.
+- The repository includes an earlier low-resolution framebuffer smoke capture at `previews/real-grub-qemu.png`; each CI smoke run now uploads a current 1280×720 GRUB framebuffer and countdown GIF.
 
 ### Live VM Testing (Optional, Recommended Before Reboot)
-A real GRUB framebuffer screenshot requires the optional QEMU/grub-mkrescue environment and is not proven by static Cairo previews. The GitHub Actions workflow includes an optional `grub-smoke` job that builds a GRUB rescue ISO, boots it under headless QEMU, and requests a `grub-real.png` framebuffer capture. The job is advisory and does not replace review of a captured menu. On a local machine with those packages installed, test the theme in a real GRUB 2 VM without rebooting:
+A real GRUB framebuffer screenshot requires the optional QEMU/grub-mkrescue environment; static Cairo previews are not exact. The GitHub Actions workflow includes an optional `grub-smoke` job that boots the production theme in headless QEMU and uploads a real framebuffer capture and countdown GIF. For the exact current theme and a chosen photo, run:
 
 ```bash
 # Example on Arch Linux:
-# sudo pacman -S grub2-theme-preview qemu-desktop xorriso mtools
-grub2-theme-preview --resolution 1920x1080 ./theme
-grub2-theme-preview --resolution 1280x720 ./theme
+# sudo pacman -S grub qemu-desktop xorriso mtools socat imagemagick
+./scripts/preview-grub.sh --preset tokyo --resolution 1280x720 --terminal
+./scripts/preview-grub.sh --preset sky --background path/to/still.jpg \
+  --resolution 1280x720 --animation /tmp/kimi-countdown.gif
 ```
+
+The script captures the GRUB framebuffer at its selected resolution and refuses to present a QEMU fallback mode as an exact-size preview.
