@@ -11,7 +11,7 @@ set -euo pipefail
 
 # Project constants
 readonly KIMI_THEME_NAME="kimi-no-na-wa"
-readonly KIMI_VERSION="2.0.0"
+readonly KIMI_VERSION="2.1.0"
 
 # Prefix allows isolated mock-root testing without touching the host system.
 KIMI_ROOT_PREFIX="${KIMI_ROOT_PREFIX:-}"
@@ -27,6 +27,9 @@ KIMI_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 KIMI_SCRIPTS_DIR="$(cd "${KIMI_LIB_DIR}/.." && pwd)"
 KIMI_PROJECT_ROOT="$(cd "${KIMI_SCRIPTS_DIR}/.." && pwd)"
 KIMI_THEME_SRC_DIR="${KIMI_PROJECT_ROOT}/theme"
+KIMI_LIBRARY_DIR="${KIMI_LIBRARY_DIR:-${KIMI_THEME_SRC_DIR}/elements/Themes}"
+KIMI_GENERATED_DIR="${KIMI_GENERATED_DIR:-${KIMI_THEME_SRC_DIR}/.generated}"
+KIMI_PROCESS_PY="${KIMI_SCRIPTS_DIR}/process-background.py"
 
 # ANSI colors (disabled automatically when stdout is not a TTY)
 if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then

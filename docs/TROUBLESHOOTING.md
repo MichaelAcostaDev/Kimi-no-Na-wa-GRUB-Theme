@@ -27,7 +27,24 @@ Common on **Ubuntu** and **Linux Mint**, where defaults often set `GRUB_TIMEOUT_
 - **Secure Boot enabled:** Some UEFI Secure Boot builds block external `.pf2` fonts and fall back to built-in `unicode.pf2`. Check `./scripts/check-system.sh` for Secure Boot status.
 - **Missing `loadfont` lines:** Confirm `*.pf2` files live directly in `/boot/grub*/themes/kimi-no-na-wa/` (not nested in a `fonts/` subfolder) because `/etc/grub.d/00_header` only scans `"$themedir"/*.pf2` and `"$themedir"/f/*.pf2`.
 
-## 4. Background Appears Black or Stretched
+## 4. Installer Says It Cannot Convert Images
+
+The installer needs ImageMagick (`magick`) or Python Pillow. It will not install packages for you.
+
+```bash
+# Arch / Manjaro
+sudo pacman -S imagemagick
+# Debian / Ubuntu / Mint
+sudo apt install imagemagick
+# Fedora
+sudo dnf install ImageMagick
+```
+
+Then re-run `sudo ./scripts/install.sh`. Originals in `theme/elements/Themes/` are never overwritten; failed conversions leave them in place.
+
+If no images are listed, confirm files are directly in `theme/elements/Themes/` (not a nested folder) and use `.jpg`, `.jpeg`, `.png`, or `.webp`.
+
+## 5. Background Appears Black or Stretched
 
 - **Wrong mode / missing PNG:** Confirm `background.png` exists at the theme root and `insmod png` appears in `grub.cfg`.
 - **Resolution mismatch:** Try `sudo ./scripts/install.sh --set-gfxmode 1920x1080` (or `1280x720` for older displays).
@@ -37,7 +54,7 @@ Common on **Ubuntu** and **Linux Mint**, where defaults often set `GRUB_TIMEOUT_
   ```
   Pick one of the listed modes for `GRUB_GFXMODE`.
 
-## 5. Missing Icon for a Custom OS Entry
+## 6. Missing Icon for a Custom OS Entry
 
 GRUB selects icons automatically from `<theme-dir>/icons/<class>.png` matching the `--class` flags on each `menuentry` in `grub.cfg`.
 
@@ -47,7 +64,7 @@ sudo grep -E "^menuentry " /boot/grub*/grub.cfg
 ```
 Add a matching 48×48 PNG file to `theme/icons/<class>.png` (avoid symlinks for FAT32 compatibility) and re-run `sudo ./scripts/install.sh --yes`.
 
-## 6. Windows Boot Manager Disappeared
+## 7. Windows Boot Manager Disappeared
 
 This theme does **not** touch `os-prober` or boot entries. If Windows disappeared after running `grub-mkconfig`:
 - Recent GRUB versions disable `os-prober` by default. Check `/etc/default/grub` for:
@@ -56,7 +73,7 @@ This theme does **not** touch `os-prober` or boot entries. If Windows disappeare
   ```
 - Confirm `os-prober` is installed and regenerate `grub.cfg`.
 
-## 7. Restoring From Backup
+## 8. Restoring From Backup
 
 List all available backups created by this project:
 ```bash
@@ -68,7 +85,7 @@ sudo ./scripts/restore.sh --id <BACKUP_ID>
 ```
 If your backup fails SHA-256 verification, `restore.sh` refuses to apply it. Inspect the backup directory manually before making any changes.
 
-## 8. Emergency Recovery (System Fails to Render Menu)
+## 9. Emergency Recovery (System Fails to Render Menu)
 
 At boot, you can always bypass graphical themes temporarily:
 1. Press `c` at the GRUB screen (or `Esc` during countdown) to open the command line.

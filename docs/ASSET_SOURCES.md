@@ -9,7 +9,7 @@ Verified directly against the official website ([`https://www.kiminona.com/`](ht
 - **Copyright holders:** `©2016「君の名は。」製作委員会` (*Toho Co., Ltd., CoMix Wave Films, KADOKAWA, JR East Planning, Amuse, voque ting, Lawson HMV Entertainment*) and `©Makoto Shinkai / CoMix Wave Films`.
 - **Licensing administration:** CoMix Wave Films directs all inquiries concerning *Your Name.* to **Toho Co., Ltd.** International theatrical/home-video rights are handled regionally (e.g., GKIDS in North America, Anime Limited in the UK).
 - **Redistribution status:** **All rights reserved.** Neither film stills nor official promotional wallpapers are released under Creative Commons, MIT, or any license allowing redistribution in a public GitHub repository.
-- **Policy enforced in this repository:** Zero copyrighted film frames, promotional stills, or AI-generated substitutes are committed to Git. Authentic film imagery is supported exclusively through the **gitignored local asset workflow** (`local-assets/` + `scripts/import-scene.py`).
+- **Policy enforced in this repository:** Zero copyrighted film frames, promotional stills, IMDb captures, or AI-generated substitutes are committed to Git. Personal stills belong in gitignored `theme/elements/Themes/`. **Local files are not a redistribution license** — IMDb and similar sources remain copyrighted.
 
 ## 2. Candidate Evaluation Log (Publicly Licensed Real-World Photography)
 
@@ -23,17 +23,17 @@ To evaluate whether any freely licensed real-world photography could serve as an
 | `File:2024-10-20 Shinjuku at night 3.jpg` & `...night 1.jpg` | `5611×3741` / `5391×3594` | CC BY 4.0 | Street-level commercial signage; does not evoke *Your Name*'s skies or cinematic horizons. | **Rejected** |
 | `File:2024-10-13 - The comet C2023 A3 captured during sunset.png` & `2024-10-19 - RGB - 2023 A3.png` | `5496×3119` / `5236×3184` | CC BY-SA 4.0 | Monochrome/narrowband telescope exposures of comet C/2023 A3 — scientific imagery, not twilight sky aesthetics. | **Rejected** |
 
-**Outcome:** Rather than substituting generic photography or AI-generated illustrations, the public repository ships with an honest, deterministic, minimalist **fallback twilight slate** (`theme/background.png`, generated cleanly via Cairo in `scripts/build-assets.py`) and a complete workflow for importing **your own authentic *Your Name* stills locally**.
+**Outcome:** Rather than substituting generic photography or AI-generated illustrations, the public repository ships with an honest, deterministic, minimalist **fallback twilight slate** (`theme/background.png`) and a gitignored personal library at `theme/elements/Themes/`.
 
 ## 3. Official Sources for Obtaining Authentic Stills (Personal Local Use)
 
-For personal, non-redistributed local use, obtain clean, high-resolution stills from sources you are legally authorized to access:
+For personal, non-redistributed local use, obtain clean, high-resolution stills from sources you are legally authorized to access, then copy them into `theme/elements/Themes/` and run `sudo ./scripts/install.sh`.
 
 1. **Personal Blu-ray / 4K UHD Blu-ray frame captures** (e.g., via `mpv` screenshot key `s` using uncompressed PNG output) of:
-   - **Tokyo (`--scene tokyo`):** Shinjuku twilight/night skyline, Shinanomachi Station footbridge sunset, Yoyogi / NTT Docomo Tower horizon, Tokyo train crossings at dusk.
-   - **Sky (`--scene sky`):** *Katawaredoki* twilight sky, towering sunlit cumulonimbus clouds, glowing amber-violet horizon.
-   - **Comet (`--scene comet`):** Splitting Tiamat comet streaking across the starry dusk/night sky.
-2. **Official promotional sites & distributors** (check individual terms of use — personal desktop use only, never redistribute):
+   - **Tokyo:** Shinjuku twilight/night skyline, Shinanomachi Station footbridge sunset, Yoyogi / NTT Docomo Tower horizon, Tokyo train crossings at dusk.
+   - **Sky:** *Katawaredoki* twilight sky, towering sunlit cumulonimbus clouds, glowing amber-violet horizon.
+   - **Comet:** Splitting Tiamat comet streaking across the starry dusk/night sky.
+2. **Official promotional sites & distributors** (check individual terms of use — personal desktop use only, never redistribute). **IMDb stills are not freely licensed.** Other sources:
    - Official *Your Name.* site: [`https://www.kiminona.com/`](https://www.kiminona.com/)
    - CoMix Wave Films: [`https://www.cwfilms.jp/`](https://www.cwfilms.jp/)
    - Regional licensed distributors (e.g., Toho, GKIDS, Anime Limited).

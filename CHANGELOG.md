@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-12-28
+
+### Changed — Personal image library and one-command install
+- **Library:** `theme/elements/Themes/` is the drop folder for user stills (JPEG, PNG, WebP). Git ignores the images and keeps `.gitkeep` / README so the directory exists in a clone.
+- **Installer:** `sudo ./scripts/install.sh` discovers stills, offers numbered selection, converts a copy to an opaque RGB PNG, installs that file as the GRUB desktop image, and leaves originals untouched.
+- **Dependencies:** Missing ImageMagick/Pillow is reported with distro-specific install commands; packages are never installed automatically.
+- **Preserved:** Backups, uninstall, restore, cross-distro path detection, and `import-scene.py` as an optional diagnostic tool.
+
 ## [2.0.0] - 2026-12-28
 
 ### Changed — Cinematic Visual Overhaul & Copyright Hygiene

@@ -47,6 +47,7 @@ When UEFI **Secure Boot** is enabled (common on Debian, Ubuntu, and Fedora with 
 - All 64 9-slice element PNGs, `header.png`, opaque RGB `background.png` (`color_type=2`), and 25 icon PNGs (zero symlinks).
 - Binary PFF2 `NAME` headers matching every font referenced in `theme.txt`.
 - Bash syntax checks (`bash -n`) across all 6 shell scripts.
+- Image library discovery, JPEG/WebP→opaque RGB PNG conversion, numbered background selection, and mock-root install that does not copy original stills into `/boot`.
 - Isolated mock-root end-to-end tests covering Arch (`/boot/grub`), Ubuntu (`/boot/grub`), and Fedora (`/boot/grub2` + EFI stub wrapper): preflight, dry-run, install, idempotent re-install, unrelated edit preservation, uninstall, backup creation, restore, and corrupted SHA-256 refusal.
 - Visual layout renders (`previews/preview.png`, `preview-1280x720.png`, `preview-long-names.png`) generated from the actual assets and `theme.txt` geometry.
 

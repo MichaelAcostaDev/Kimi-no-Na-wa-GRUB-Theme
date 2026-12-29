@@ -7,8 +7,7 @@ Produces:
 - Compact theatrical header lockup (elements/header.png).
 - 25 unified minimalist OS & firmware icons (48x48 RGBA, zero symlinks).
 - A clean, non-AI deterministic geometric twilight fallback canvas
-  (theme/background.png) used ONLY when the user has not imported local
-  authentic film stills via scripts/import-scene.py.
+  (theme/background.png) used ONLY when theme/elements/Themes/ is empty.
 
 No AI-generated artwork or copyrighted film frames are produced or bundled.
 """
@@ -249,9 +248,8 @@ def build_header() -> None:
 def build_fallback_canvas() -> None:
     """Deterministic, non-AI minimalist celestial slate fallback (1920x1080 RGB).
 
-    Used ONLY when the user has not imported authentic Your Name Tokyo/sky
-    film stills into local-assets/. Intentionally minimal and abstract — never
-    attempts to imitate a painting or film frame.
+    Used ONLY when theme/elements/Themes/ has no user stills. Intentionally
+    minimal and abstract — never attempts to imitate a painting or film frame.
     """
     w, h = 1920, 1080
     surf = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)

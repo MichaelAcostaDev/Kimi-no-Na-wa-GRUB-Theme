@@ -131,19 +131,27 @@ else
     FAILURES=$((FAILURES + 1))
 fi
 
-# 9. Report imported local film scenes (optional, gitignored)
-LOCAL_PROC="${KIMI_PROJECT_ROOT}/local-assets/processed"
-FOUND_SCENES=()
-for s in tokyo sky comet; do
-    if [[ -f "${LOCAL_PROC}/${s}-1920x1080.png" || -f "${LOCAL_PROC}/${s}-1280x720.png" ]]; then
-        FOUND_SCENES+=("$s")
-    fi
-done
-if [[ "${#FOUND_SCENES[@]}" -gt 0 ]]; then
-    log_ok "Imported local film scene(s) detected: ${FOUND_SCENES[*]}"
+# 9. Report personal stills in theme/elements/Themes/
+export KIMI_LIBRARY_DIR
+lib_list="$(python3 "$KIMI_PROCESS_PY" --list --library "$KIMI_LIBRARY_DIR" 2>/dev/null || true)"
+if [[ -n "$lib_list" ]]; then
+    lib_count="$(printf "%s\n" "$lib_list" | grep -c . || true)"
+    log_ok "Personal image library: ${lib_count} file(s) in ${KIMI_LIBRARY_DIR}"
+    while IFS='|' read -r idx path name preset rest; do
+        [[ -n "$idx" ]] || continue
+        printf "  %s) %s\n" "$idx" "$name"
+    done <<< "$lib_list"
 else
-    log_warn "No local film scenes imported yet (fallback slate will be used by default)."
-    log_warn "To use authentic Your Name Tokyo/sky stills locally, see local-assets/README.md"
+    log_warn "No stills in theme/elements/Themes/; installer will use the fallback slate."
+    log_warn "Add JPEG, PNG, or WebP files there, then run sudo ./scripts/install.sh"
+    WARNINGS=$((WARNINGS + 1))
+fi
+
+if python3 "$KIMI_PROCESS_PY" --check-deps >/dev/null 2>&1; then
+    log_ok "Image processor available for JPEG/PNG/WebP conversion."
+else
+    log_warn "No ImageMagick or Pillow found; JPEG/WebP conversion will fail until one is installed."
+    python3 "$KIMI_PROCESS_PY" --check-deps --distro-id "$DISTRO_ID" || true
     WARNINGS=$((WARNINGS + 1))
 fi
 

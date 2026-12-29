@@ -17,6 +17,7 @@ Validates:
    - restore.sh verifies SHA-256 and refuses corrupted backups
    - Fedora-style EFI stub wrapper detection (/boot/grub2/grub.cfg)
    - Debian/Ubuntu/Mint-style /boot/grub/ layout
+   - Personal image library discovery, JPEG→PNG conversion, and install selection
 """
 
 from __future__ import annotations
@@ -370,9 +371,13 @@ def test_mock_lifecycle(distro_id: str, grub_subdir: str, use_efi_stub: bool = F
         mock_mk = root / "mock-mkconfig"
         make_mock_mkconfig(mock_mk, grub_cfg)
 
+        empty_lib = root / "empty-library"
+        empty_lib.mkdir()
         env = os.environ.copy()
         env["KIMI_ROOT_PREFIX"] = str(root)
         env["KIMI_MOCK_MKCONFIG"] = str(mock_mk)
+        env["KIMI_LIBRARY_DIR"] = str(empty_lib)
+        env["KIMI_GENERATED_DIR"] = str(root / "generated")
         env["NO_COLOR"] = "1"
 
         def run_sh(script: str, *args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -448,99 +453,203 @@ def test_mock_lifecycle(distro_id: str, grub_subdir: str, use_efi_stub: bool = F
     print(f"[ OK ] Mock lifecycle passed: {label}")
 
 
-def test_local_asset_workflow() -> None:
-    print("[TEST] Verifying .gitignore copyright guards and import-scene.py workflow...")
+def git_ignored(relpath: str) -> bool:
+    chk = subprocess.run(["git", "check-ignore", "-q", relpath], cwd=str(ROOT))
+    return chk.returncode == 0
+
+
+def test_image_library_workflow() -> None:
+    print("[TEST] Verifying image library discovery, conversion, gitignore, and selection...")
     for sample in (
+        "theme/elements/Themes/tokyo-01.jpg",
+        "theme/elements/Themes/favorite scene.png",
+        "theme/elements/Themes/comet-01.webp",
+        "theme/.generated/install-background-1920x1080.png",
         "local-assets/tokyo/shinjuku.png",
-        "local-assets/sky/katawaredoki.jpg",
-        "local-assets/comet/tiamat.webp",
-        "local-assets/processed/tokyo-1920x1080.png",
-        "local-assets/sources.local.json",
         "previews/local/tokyo-1920x1080.png",
     ):
-        chk = subprocess.run(["git", "check-ignore", "-q", sample], cwd=str(ROOT))
-        assert chk.returncode == 0, f"CRITICAL: '{sample}' is NOT ignored by .gitignore!"
+        assert git_ignored(sample), f"CRITICAL: '{sample}' is NOT ignored by .gitignore!"
 
-    # Verify missing local scene gives clear non-zero error
-    missing = subprocess.run(
-        ["bash", str(SCRIPTS / "install.sh"), "--scene", "tokyo", "--dry-run"],
+    keep = subprocess.run(
+        ["git", "check-ignore", "-q", "theme/elements/Themes/.gitkeep"],
+        cwd=str(ROOT),
+    )
+    assert keep.returncode != 0, "theme/elements/Themes/.gitkeep must remain tracked"
+
+    help_res = subprocess.run(
+        [sys.executable, str(SCRIPTS / "process-background.py"), "--help"],
         capture_output=True,
         text=True,
     )
-    if not (ROOT / "local-assets" / "processed" / "tokyo-1920x1080.png").exists():
-        assert missing.returncode != 0, "Expected non-zero when requesting unimported local scene!"
-        assert "import-scene.py" in missing.stderr or "import-scene.py" in missing.stdout
-
-    # Run import-scene.py --help and verify py_compile cleanly
-    res = subprocess.run(
+    assert help_res.returncode == 0, help_res.stderr
+    adv = subprocess.run(
         [sys.executable, str(SCRIPTS / "import-scene.py"), "--help"],
         capture_output=True,
         text=True,
     )
-    assert res.returncode == 0, f"import-scene.py --help failed: {res.stderr}"
+    assert adv.returncode == 0, adv.stderr
 
-    # Verify import-scene.py actually processes an image end-to-end into a temp dir?
-    # Keep working tree spotless by running a mock synthetic input then cleaning up.
-    proc_dir = ROOT / "local-assets" / "processed"
-    prev_dir = ROOT / "previews" / "local"
-    src_log = ROOT / "local-assets" / "sources.local.json"
-    existed_before = proc_dir.joinpath("tokyo-1920x1080.png").exists()
-    if not existed_before:
-        with tempfile.TemporaryDirectory(prefix="kimi-import-test-") as td:
-            synth = Path(td) / "synth-tokyo.png"
+    with tempfile.TemporaryDirectory(prefix="kimi-library-test-") as td:
+        lib = Path(td) / "Themes"
+        gen = Path(td) / "generated"
+        lib.mkdir()
+        gen.mkdir()
+        originals: list[Path] = []
+        colors = ("#1a2744", "#c4788c", "#f2c078", "#6ea8d9", "#2b1d4a")
+        names = (
+            "tokyo-01.jpg",
+            "sky 02.jpg",
+            "comet-01.png",
+            "favorite-scene.webp",
+            "dusk-horizon.jpeg",
+        )
+        for name, color in zip(names, colors):
+            dest = lib / name
+            if name.endswith(".png"):
+                subprocess.run(["magick", "-size", "1600x900", f"xc:{color}", str(dest)], check=True)
+            else:
+                fmt = "jpeg" if name.lower().endswith((".jpg", ".jpeg")) else "webp"
+                subprocess.run(
+                    ["magick", "-size", "1600x900", f"xc:{color}", f"{fmt}:{dest}"],
+                    check=True,
+                )
+            originals.append(dest)
+            original_bytes = dest.read_bytes()
+
+        env = os.environ.copy()
+        env["KIMI_LIBRARY_DIR"] = str(lib)
+        env["KIMI_GENERATED_DIR"] = str(gen)
+        env["NO_COLOR"] = "1"
+
+        listed = subprocess.run(
+            [sys.executable, str(SCRIPTS / "process-background.py"), "--list", "--library", str(lib)],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        assert listed.returncode == 0, listed.stderr
+        lines = [ln for ln in listed.stdout.splitlines() if ln.strip()]
+        assert len(lines) == 5, f"Expected 5 discovered images, got {len(lines)}:\n{listed.stdout}"
+        assert "sky 02.jpg" in listed.stdout
+        assert "favorite-scene.webp" in listed.stdout
+
+        space_src = lib / "sky 02.jpg"
+        before = space_src.read_bytes()
+        out_png = gen / "sky-02-1920x1080.png"
+        conv = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPTS / "process-background.py"),
+                "--process",
+                str(space_src),
+                "--output",
+                str(out_png),
+                "--width",
+                "1920",
+                "--height",
+                "1080",
+                "--crop",
+                "center",
+                "--scrim",
+                "none",
+            ],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        assert conv.returncode == 0, f"conversion failed:\n{conv.stdout}\n{conv.stderr}"
+        assert out_png.is_file()
+        assert out_png.read_bytes()[25] == 2, "Converted PNG must be opaque RGB (color_type=2)"
+        assert space_src.read_bytes() == before, "Original image must not be modified"
+
+        dry = subprocess.run(
+            ["bash", str(SCRIPTS / "install.sh"), "--yes", "--dry-run", "--background", "2"],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        assert dry.returncode == 0, dry.stderr + dry.stdout
+        assert "sky 02.jpg" in dry.stdout
+        assert "Convert a copy" in dry.stdout
+
+        empty = Path(td) / "empty"
+        empty.mkdir()
+        env_empty = env.copy()
+        env_empty["KIMI_LIBRARY_DIR"] = str(empty)
+        dry_fb = subprocess.run(
+            ["bash", str(SCRIPTS / "install.sh"), "--yes", "--dry-run"],
+            capture_output=True,
+            text=True,
+            env=env_empty,
+        )
+        assert dry_fb.returncode == 0, dry_fb.stderr
+        assert "fallback" in dry_fb.stdout.lower()
+
+        for original in originals:
+            assert original.is_file(), "Installer/tests must not delete library originals"
+
+    print("[ OK ] Image library discovery, conversion, gitignore, and selection verified.")
+
+
+def test_library_mock_install() -> None:
+    print("[TEST] Mock-root install with five library images and numbered selection...")
+    with tempfile.TemporaryDirectory(prefix="kimi-grub-lib-install-") as td:
+        root = Path(td)
+        lib = root / "library"
+        lib.mkdir()
+        for i, color in enumerate(("#112233", "#334455", "#c4788c", "#88aacc", "#221100"), start=1):
             subprocess.run(
-                ["magick", "-size", "1920x1080", "xc:#121830", str(synth)],
+                ["magick", "-size", "1280x720", f"xc:{color}", f"jpeg:{lib / f'scene-{i}.jpg'}"],
                 check=True,
             )
-            imp = subprocess.run(
-                [
-                    sys.executable,
-                    str(SCRIPTS / "import-scene.py"),
-                    str(synth),
-                    "--scene",
-                    "tokyo",
-                    "--scrim",
-                    "subtle",
-                    "--note",
-                    "automated test",
-                ],
-                capture_output=True,
-                text=True,
-            )
-            assert imp.returncode == 0, f"import-scene.py failed:\n{imp.stdout}\n{imp.stderr}"
-            out_1080 = proc_dir / "tokyo-1920x1080.png"
-            assert out_1080.is_file()
-            assert out_1080.read_bytes()[25] == 2, "Imported PNG must be opaque RGB (color_type=2)!"
-            assert (prev_dir / "tokyo-1920x1080.png").is_file()
+        original = (lib / "scene-3.jpg").read_bytes()
 
-            # Verify install.sh --dry-run now selects tokyo + tokyo.txt preset!
-            dry = subprocess.run(
-                ["bash", str(SCRIPTS / "install.sh"), "--scene", "tokyo", "--dry-run"],
-                capture_output=True,
-                text=True,
-            )
-            assert dry.returncode == 0, f"install.sh --scene tokyo --dry-run failed: {dry.stderr}"
-            assert "tokyo.txt" in dry.stdout
+        (root / "etc").mkdir()
+        (root / "sys" / "firmware" / "efi").mkdir(parents=True)
+        grub_dir = root / "boot" / "grub"
+        (grub_dir / "x86_64-efi").mkdir(parents=True)
+        for mod in ("gfxmenu", "gfxterm", "png", "font"):
+            (grub_dir / "x86_64-efi" / f"{mod}.mod").write_bytes(b"")
+        (root / "etc" / "os-release").write_text('ID=arch\nPRETTY_NAME="Arch Test"\n', encoding="utf-8")
+        default_grub = root / "etc" / "default" / "grub"
+        default_grub.parent.mkdir(parents=True)
+        default_grub.write_text("GRUB_DEFAULT=0\nGRUB_TIMEOUT=5\n", encoding="utf-8")
+        grub_cfg = grub_dir / "grub.cfg"
+        grub_cfg.write_text("menuentry 'Linux' { linux /vmlinuz }\n", encoding="utf-8")
+        mock_mk = root / "mock-mkconfig"
+        make_mock_mkconfig(mock_mk, grub_cfg)
 
-            # Clean up synthetic test artifacts completely
-            for f in (
-                proc_dir / "tokyo-1920x1080.png",
-                proc_dir / "tokyo-1280x720.png",
-                prev_dir / "tokyo-1920x1080.png",
-                prev_dir / "tokyo-1280x720.png",
-                src_log,
-            ):
-                f.unlink(missing_ok=True)
-            if prev_dir.exists() and not any(prev_dir.iterdir()):
-                prev_dir.rmdir()
-    print("[ OK ] .gitignore guards and import-scene.py workflow verified.")
+        env = os.environ.copy()
+        env["KIMI_ROOT_PREFIX"] = str(root)
+        env["KIMI_MOCK_MKCONFIG"] = str(mock_mk)
+        env["KIMI_LIBRARY_DIR"] = str(lib)
+        env["KIMI_GENERATED_DIR"] = str(root / "generated")
+        env["NO_COLOR"] = "1"
+
+        res = subprocess.run(
+            ["bash", str(SCRIPTS / "install.sh"), "--yes", "--background", "3", "--resolution", "1280x720"],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert res.returncode == 0, f"install failed:\n{res.stdout}\n{res.stderr}"
+        installed = grub_dir / "themes" / "kimi-no-na-wa"
+        assert (installed / "background.png").is_file()
+        assert (installed / "background.png").read_bytes()[25] == 2
+        assert not (installed / "elements" / "Themes").exists(), "Original library must not be copied into GRUB"
+        assert (lib / "scene-3.jpg").read_bytes() == original
+        assert "scene-3.jpg" in res.stdout
+        manifest = (root / "var/lib/kimi-no-na-wa-grub/install-manifest.env").read_text()
+        assert "scene-3.jpg" in manifest
+    print("[ OK ] Mock-root library selection and conversion install passed.")
 
 
 def main() -> int:
     try:
         validate_theme_and_assets()
         validate_bash_syntax()
-        test_local_asset_workflow()
+        test_image_library_workflow()
+        test_library_mock_install()
         test_mock_lifecycle("arch", "/boot/grub", use_efi_stub=False)
         test_mock_lifecycle("ubuntu", "/boot/grub", use_efi_stub=False)
         test_mock_lifecycle("fedora", "/boot/grub2", use_efi_stub=True)

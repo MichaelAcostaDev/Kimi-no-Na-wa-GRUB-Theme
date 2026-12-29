@@ -1,4 +1,10 @@
-# Local user-supplied film stills & copyrighted media (NEVER commit to Git)
+# Personal film stills (NEVER commit — often copyrighted)
+theme/elements/Themes/*
+!theme/elements/Themes/.gitkeep
+!theme/elements/Themes/README.md
+theme/.generated/
+
+# Legacy local-assets workspace (still ignored if present)
 local-assets/tokyo/*
 !local-assets/tokyo/.gitkeep
 local-assets/sky/*
@@ -15,7 +21,7 @@ local-assets/*.webp
 local-assets/*.tif
 local-assets/*.tiff
 
-# Local previews rendered using user-supplied copyrighted stills
+# Local previews rendered from user-supplied stills
 previews/local/
 
 # Installed runtime local overrides copied into theme/ (if user runs locally)

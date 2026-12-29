@@ -1,165 +1,147 @@
 # Kimi no Na wa — A Cinematic GRUB 2 Theme
 
-A minimalist, native **GRUB 2** bootloader theme designed specifically around the Tokyo cityscapes, twilight (*Katawaredoki*) skies, and celestial atmosphere of Makoto Shinkai's ***Your Name (Kimi no Na wa)*** — with **zero AI-generated substitutes**, strict **copyright hygiene**, scene-aware layout presets, and a complete local workflow for your own authentic film stills.
+A native **GRUB 2** bootloader theme built around authentic stills from Makoto Shinkai's ***Your Name (Kimi no Na wa)*** — Tokyo cityscapes, *Katawaredoki* skies, and celestial compositions. You provide the images. The installer handles the rest.
 
 ![Kimi no Na wa GRUB Theme — Minimal Fallback Slate Preview](previews/preview.png)
 
-> **Important honesty note:** Because *Your Name (Kimi no Na wa)* is copyrighted by `©2016「君の名は。」製作委員会` (Toho / CoMix Wave Films / Makoto Shinkai), **no copyrighted film frames or official promotional stills are redistributed in this public repository**. The preview above shows the clean, non-AI deterministic **fallback slate** that makes the repo installable out of the box. Follow [Using Authentic *Your Name* Film Stills Locally](#using-authentic-your-name-film-stills-locally) to import your own Tokyo, sky, and comet frames safely (all excluded by `.gitignore`).
+> **Honesty note:** *Your Name* is copyrighted (`©2016「君の名は。」製作委員会`). This repository does **not** redistribute film frames, IMDb stills, or promotional artwork, and it does **not** claim those images are freely licensed. Place stills you obtained for **personal local use** in `theme/elements/Themes/` (gitignored). The preview above is the bundled non-AI fallback slate used when the library is empty.
 
-| 1280×720 (`tokyo` Preset Layout) | Long Entry Names & Scrollbar |
+| Compact menu, sky preserved | Long entry names |
 |:---:|:---:|
-| ![1280x720 Tokyo Preset Preview](previews/preview-1280x720.png) | ![Long Names Preview](previews/preview-long-names.png) |
+| ![1280x720 preview](previews/preview-1280x720.png) | ![Long names preview](previews/preview-long-names.png) |
 
 ---
 
-## Visual Direction
+## Normal installation
 
-- **Let the film stay the protagonist:** Ultra-discreet, whisper-light frosted dark scrim panel, hairline single-stroke *kumihimo* selection indicator, delicate 3px countdown bar, and compact theatrical serif title lockup (`KIMI NO NA WA`).
-- **Scene-tuned GRUB 2 presets (`theme/presets/`):**
-  - `tokyo.txt` — Lower-left compact menu (`left=6%, top=34%, width=38%`) keeping upper Shinjuku/Shinanomachi skylines and right-hand urban depth completely unobstructed.
-  - `sky.txt` — Airy bottom-left menu (`left=6%, top=42%, width=38%`) leaving the vast upper sky, sunlit clouds, and Tiamat comet arc completely open.
-  - `fallback.txt` — Balanced default layout for the built-in non-AI twilight slate.
-- **No AI substitutes, no fake bootloaders:** 100% native GRUB `gfxmenu` configuration, PFF2 bitmap fonts (`grub-mkfont`), 9-slice Cairo UI PNGs, and 25 minimalist OS/firmware icons (zero symlinks for FAT32/ESP safety).
+```bash
+git clone https://github.com/MichaelAcostaDev/Kimi-no-Na-wa-GRUB-Theme.git
+cd Kimi-no-Na-wa-GRUB-Theme
+# Copy your JPEG, PNG, or WebP stills into theme/elements/Themes/
+sudo ./scripts/install.sh
+```
+
+That single command:
+
+1. Detects your distribution and GRUB paths (UEFI or BIOS).
+2. Checks graphical GRUB modules.
+3. Discovers every supported image in `theme/elements/Themes/`.
+4. Lets you choose a background when more than one image is present (one image is selected automatically).
+5. Converts a **copy** of the chosen still to an opaque RGB PNG for GRUB (originals are never overwritten).
+6. Backs up `/etc/default/grub`, sets `GRUB_THEME`, copies runtime assets, regenerates `grub.cfg`, and verifies the result.
+
+To use a different still later, run `sudo ./scripts/install.sh` again and pick another file. GRUB uses one static background per install — not a slideshow.
+
+If the library is empty, the installer explains that you can add images, then offers the bundled fallback slate.
+
+Advanced diagnostics (`check-system.sh`, `--dry-run`, `import-scene.py`, backup/restore) remain available but are **not** required for a normal install.
 
 ---
 
-## Using Authentic *Your Name* Film Stills Locally
-
-All folders under `local-assets/` (and `previews/local/`) are **excluded by `.gitignore`** so personal film stills are never accidentally pushed to GitHub.
-
-### 1. Place your legally obtained stills
+## Image library
 
 ```text
-local-assets/
-├── tokyo/    # Shinjuku twilight/nightscape, Shinanomachi footbridge, Yoyogi skyline
-├── sky/      # Katawaredoki twilight sky, towering cumulonimbus clouds
-└── comet/    # Splitting Tiamat comet across dusk/night sky
+theme/
+└── elements/
+    ├── Themes/          ← put your stills here (gitignored)
+    │   ├── tokyo-01.jpg
+    │   ├── sky-01.jpg
+    │   └── favorite-scene.png
+    ├── header.png
+    └── ...
 ```
 
-Recommended: clean `16:9` frames (`1920x1080` or higher) with calm sky or darker detail on the left ~38% where the menu floats. See [docs/ASSET_SOURCES.md](docs/ASSET_SOURCES.md) for verified copyright status and official sources.
+- Supported inputs: JPEG, JPG, PNG, WebP (when the converter can read them).
+- GRUB receives an optimized opaque PNG at 1920×1080 by default (1280×720 and 2560×1440 via `--resolution`).
+- Cover-crop keeps 16:9 without stretching. Crop gravity defaults to `center` in `config/image-processing.conf`.
+- Spaces and unusual filenames are handled; originals stay in `Themes/`.
+- Conversion needs **ImageMagick** (`magick`) or **Pillow**. The installer tells you the package command for your distro and will not install packages on its own.
 
-### 2. Import, optimize, and preview locally
+Non-interactive install (CI or scripts):
 
 ```bash
-# Import a Tokyo scene (produces opaque RGB PNGs + gitignored previews/local/ renders)
-./scripts/import-scene.py local-assets/tokyo/shinjuku-dusk.png --scene tokyo --scrim subtle
-
-# Import a sky / Katawaredoki scene
-./scripts/import-scene.py local-assets/sky/katawaredoki.png --scene sky --scrim subtle
-
-# Import a comet scene (preserves untouched dark night sky color grading)
-./scripts/import-scene.py local-assets/comet/tiamat.png --scene comet --crop right --scrim none
+sudo ./scripts/install.sh --yes --background 2
+sudo ./scripts/install.sh --yes --background 'sky-01.jpg'
+sudo ./scripts/install.sh --yes --background fallback
 ```
-
-### 3. Install with your chosen scene
-
-```bash
-./scripts/check-system.sh              # Non-destructive check (reports imported scenes)
-./scripts/install.sh --dry-run         # Preview exact plan without modifying files
-sudo ./scripts/install.sh --scene tokyo
-# Or switch anytime:
-sudo ./scripts/install.sh --scene sky
-sudo ./scripts/install.sh --scene comet
-sudo ./scripts/install.sh --scene fallback
-```
-
-> When run with `--scene auto` (the default), `install.sh` automatically selects your first imported local scene (`tokyo` → `sky` → `comet`), or falls back gracefully to the built-in minimal celestial slate with a clear reminder.
 
 ---
 
-## Supported Environments
+## Visual direction
 
-| Family | Distributions | Typical GRUB Dir | Config Generator |
+The film still is the protagonist. The menu stays a compact, low-contrast panel on the left so Tokyo skylines, skies, and comet arcs remain open on the right. Presets:
+
+- `theme/presets/tokyo.txt` — slightly lower-left menu for cityscapes.
+- `theme/presets/sky.txt` — lower menu for skies and comet frames.
+- `theme/presets/fallback.txt` — balanced layout for the bundled slate.
+
+The installer picks `tokyo` or `sky` from the filename when `--scene auto` (the default).
+
+---
+
+## Supported environments
+
+| Family | Distributions | Typical GRUB dir | Config generator |
 |---|---|---|---|
 | Debian | Debian, Ubuntu, Linux Mint, Pop!_OS | `/boot/grub` | `update-grub` / `grub-mkconfig` |
 | Arch | Arch Linux, Manjaro, EndeavourOS | `/boot/grub` | `grub-mkconfig -o /boot/grub/grub.cfg` |
 | Red Hat | Fedora, RHEL-derivatives | `/boot/grub2` | `grub2-mkconfig -o /boot/grub2/grub.cfg` |
 | SUSE | openSUSE Tumbleweed / Leap | `/boot/grub2` | `grub2-mkconfig -o /boot/grub2/grub.cfg` |
 
-Both **UEFI** (including Fedora 34+ EFI stub wrapper protection) and **BIOS Legacy** are supported. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for **Secure Boot** notes and live QEMU testing instructions.
+UEFI (including Fedora EFI stub protection) and BIOS Legacy are supported. This project never disables Secure Boot. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ---
 
-## Uninstall & Recovery
+## Uninstall & recovery
 
 ```bash
-# Surgically remove only this theme and restore your previous GRUB_THEME
 sudo ./scripts/uninstall.sh
-
-# List and restore SHA-256 verified backups
 ./scripts/restore.sh --list
 sudo ./scripts/restore.sh --latest
 ```
 
-All existing boot entries (Linux, Windows Boot Manager, recovery, memtest, UEFI Firmware Settings) and unrelated `/etc/default/grub` settings are always preserved. `grub.cfg` is never overwritten directly from a copy.
+Boot entries and unrelated `/etc/default/grub` keys are preserved. `grub.cfg` is never overwritten from a raw copy.
 
 ---
 
-## Project Structure
+## Project structure
 
 ```text
-kimi-no-na-wa-grub/
-├── README.md
-├── LICENSE
-├── CHANGELOG.md
-├── .gitignore                      # Blocks local-assets/ media & previews/local/
-├── theme/                          # Directly installable GRUB 2 theme directory
-│   ├── theme.txt                   # Default minimal cinema layout
-│   ├── background.png              # Non-AI deterministic twilight fallback slate
-│   ├── *.pf2                       # PFF2 bitmap fonts in root (00_header auto-load)
-│   ├── presets/                    # Scene-tuned layouts: tokyo.txt, sky.txt, fallback.txt
-│   ├── elements/                   # 64 minimal 9-slice RGBA UI assets + header lockup
-│   └── icons/                      # 25 minimalist OS & firmware icons (no symlinks)
-├── local-assets/                   # Gitignored workspace for authentic local film stills
-│   ├── README.md
-│   ├── tokyo/  sky/  comet/  processed/
-├── config/
-│   ├── grub-defaults.conf          # Documented reference defaults
-│   └── scenes.example.conf         # Example local scene configuration
-├── scripts/
-│   ├── lib/common.sh               # Shared detection, atomic config, backup & manifest lib
-│   ├── check-system.sh             # Preflight diagnostics (incl. local scene detection)
-│   ├── import-scene.py             # Local film still optimizer & preview generator
-│   ├── install.sh                  # Safe cross-distro installer with --scene presets
-│   ├── uninstall.sh                # Manifest-tracked surgical uninstaller
-│   ├── backup.sh / restore.sh      # Timestamped SHA-256 backup & restore tools
-│   ├── build-assets.py             # Reproducible Cairo UI & fallback slate generator
-│   └── render-preview.py           # Preset-aware static GRUB preview renderer
-├── docs/
-│   ├── ASSET_SOURCES.md            # Verified copyright report, rejected photos & sourcing guide
-│   ├── ARCHITECTURE.md             # Gorgeous-GRUB analysis & GRUB 2 internals
-│   ├── INSTALLATION.md             # Automated & manual installation guide
-│   ├── COMPATIBILITY.md            # Distro matrix, Secure Boot & VM preview instructions
-│   └── TROUBLESHOOTING.md          # Diagnostics & emergency recovery
-├── tests/
-│   └── validate.py                 # Presets, fonts, .gitignore, import & mock-root lifecycle tests
-└── previews/                       # Public fallback preview renders (local renders gitignored)
+├── theme/
+│   ├── theme.txt / presets/ / *.pf2 / background.png
+│   ├── elements/Themes/     # personal stills (gitignored except README/.gitkeep)
+│   ├── elements/            # 9-slice UI + header
+│   └── icons/
+├── scripts/install.sh       # one-command installer
+├── scripts/process-background.py
+├── scripts/lib/common.sh
+├── config/image-processing.conf
+└── tests/validate.py
 ```
 
 ---
 
 ## Documentation
 
-- [Image Research, Asset Sources & Licensing Report](docs/ASSET_SOURCES.md)
-- [Architecture & GRUB Technical Analysis](docs/ARCHITECTURE.md)
-- [Installation Guide](docs/INSTALLATION.md)
-- [Compatibility, Secure Boot & Testing](docs/COMPATIBILITY.md)
-- [Troubleshooting & Recovery](docs/TROUBLESHOOTING.md)
+- [Installation](docs/INSTALLATION.md)
+- [Asset sources & licensing](docs/ASSET_SOURCES.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Compatibility & Secure Boot](docs/COMPATIBILITY.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
 
 ---
 
-## Known Limitations
+## Known limitations
 
-- **No copyrighted stills included:** Authentic *Your Name* Tokyo and sky frames must be supplied locally via `scripts/import-scene.py` to respect copyright law.
-- **No animations or GPU effects:** GRUB uses a static software framebuffer; only `__timeout__` components update once per second.
-- **Secure Boot:** UEFI lockdown on some distributions may restrict custom external `.pf2` fonts, falling back to `unicode.pf2`.
-- **Live VM testing note:** `qemu-system-x86_64`, `grub2-theme-preview`, `xorriso`, and `mformat` were not installed in this environment. All presets, assets, `.gitignore` rules, `import-scene.py`, and Arch/Ubuntu/Fedora mock-root lifecycles pass `tests/validate.py`. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for live `grub2-theme-preview` commands.
+- **No film stills ship in Git.** IMDb and disc captures stay on your machine; they are not a redistributable license.
+- **No animations.** GRUB is a static framebuffer. One background per installation.
+- **Secure Boot** may ignore custom `.pf2` fonts on some distros.
+- **Live boot testing** was not claimed here: automated checks cover conversion, selection, and mock-root install. For a real GRUB framebuffer, use `grub2-theme-preview` or reboot. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 ---
 
-## Credits & Licensing
+## Credits & licensing
 
 - **Code, scripts, UI assets & fallback slate:** MIT License — see [LICENSE](LICENSE).
-- **Typography:** PFF2 bitmaps generated from **Noto Sans**, **Noto Serif**, and **Liberation Mono** (SIL Open Font License 1.1).
-- **Architectural inspiration:** [Jacksaur/Gorgeous-GRUB](https://github.com/Jacksaur/Gorgeous-GRUB) and the [GNU GRUB Manual](https://www.gnu.org/software/grub/manual/grub/grub.html).
-- **Film rights notice:** *Your Name. (Kimi no Na wa.)* and all film imagery are `©2016「君の名は。」製作委員会` (Toho Co., Ltd. / CoMix Wave Films / Makoto Shinkai). This project is an unofficial, non-commercial community theme and is not affiliated with or endorsed by the rights holders.
+- **Typography:** PFF2 bitmaps from Noto Sans, Noto Serif, and Liberation Mono (SIL OFL 1.1).
+- **Film rights:** *Your Name. (Kimi no Na wa.)* and all film imagery are `©2016「君の名は。」製作委員会`. This is an unofficial, non-commercial community theme, not affiliated with the rights holders.

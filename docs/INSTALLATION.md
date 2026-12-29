@@ -1,111 +1,85 @@
 # Installation Guide
 
-## Automated Installation (Recommended)
+## One-command install (normal path)
 
 ```bash
-git clone https://github.com/USERNAME/kimi-no-na-wa-grub.git
-cd kimi-no-na-wa-grub
-
-# 1. Run non-destructive system checks
-./scripts/check-system.sh
-
-# 2. Preview planned changes without modifying anything
-./scripts/install.sh --dry-run
-
-# 3. Install safely with automatic backup
+git clone https://github.com/MichaelAcostaDev/Kimi-no-Na-wa-GRUB-Theme.git
+cd Kimi-no-Na-wa-GRUB-Theme
+# Copy JPEG / PNG / WebP stills into theme/elements/Themes/
 sudo ./scripts/install.sh
 ```
 
-### Installer Options
+You do **not** need to run system checks, `import-scene.py`, preview renderers, or hand-edit `theme.txt` first. The installer:
+
+1. Detects the Linux distribution and GRUB paths.
+2. Detects UEFI or BIOS when `/sys/firmware/efi` is present.
+3. Checks `gfxmenu`, `gfxterm`, `png`, and `font` modules when they can be found.
+4. Discovers supported files in `theme/elements/Themes/`.
+5. Offers a numbered list if more than one image exists (one image is chosen automatically; none uses the fallback slate).
+6. Converts a **copy** of the selection to an opaque RGB PNG (originals are never overwritten).
+7. Copies runtime assets only (library stills are not copied into `/boot`).
+8. Backs up `/etc/default/grub` and a `grub.cfg` snapshot.
+9. Sets `GRUB_THEME` atomically.
+10. Regenerates configuration with `update-grub`, `grub-mkconfig`, or `grub2-mkconfig`.
+11. Verifies the generated config references this theme.
+12. Prints the backup id and how to uninstall.
+
+Re-run the same command later to pick a different still.
+
+### Optional flags
 
 | Flag | Description |
 |---|---|
-| `--scene NAME` | Scene to install: `auto` (default), `fallback`, `tokyo`, `sky`, or `comet` |
-| `--resolution WxH` | Target variant for local scenes: `1280x720`, `1920x1080` (default), or `2560x1440` |
-| `--set-gfxmode WxH` | Safely update `GRUB_GFXMODE="<WxH>,auto"` in `/etc/default/grub` |
-| `--dry-run` | Print all planned actions without modifying any files |
-| `-y`, `--yes` | Skip interactive confirmation prompt |
-| `-h`, `--help` | Show usage summary |
+| `--background SPEC` | Image number, filename, or `fallback` |
+| `--scene NAME` | Layout: `auto` (default), `tokyo`, `sky`, `comet`, `fallback` |
+| `--resolution WxH` | `1280x720`, `1920x1080` (default), `2560x1440` |
+| `--set-gfxmode WxH` | Also set `GRUB_GFXMODE="<WxH>,auto"` |
+| `--dry-run` | Print the plan without writing |
+| `-y`, `--yes` | No prompts (uses image 1, or `--background`) |
 
-### Using Authentic Local *Your Name* Stills
+### Image conversion dependency
 
-Before installing `--scene tokyo`, `--scene sky`, or `--scene comet`, import your own legally obtained frame into gitignored `local-assets/`:
+JPEG and WebP must be converted before GRUB can display them. The installer looks for ImageMagick (`magick` / `convert`), then Pillow.
 
-```bash
-./scripts/import-scene.py local-assets/tokyo/shinjuku-dusk.png --scene tokyo --scrim subtle
-sudo ./scripts/install.sh --scene tokyo
-```
+It will **not** install packages by itself. If both are missing, it prints a distro-specific command, for example:
 
-See [local-assets/README.md](../local-assets/README.md) and [docs/ASSET_SOURCES.md](ASSET_SOURCES.md) for details.
+- Arch / Manjaro: `sudo pacman -S imagemagick`
+- Debian / Ubuntu / Mint: `sudo apt install imagemagick`
+- Fedora: `sudo dnf install ImageMagick`
 
-### What the Installer Does (and Does Not Do)
+Then re-run `sudo ./scripts/install.sh`. Crop, resolution, and optional scrim defaults live in `config/image-processing.conf`.
 
-**Does:**
-- Verifies root privileges, GRUB binary, graphical modules (`gfxmenu`, `gfxterm`, `png`, `font`), and `/boot` disk space.
-- Creates a timestamped SHA-256 verified backup under `/var/backups/kimi-no-na-wa-grub/`.
-- Copies runtime theme assets (`theme.txt`, `background.png`, `*.pf2`, `elements/`, `icons/`) into `<grub-dir>/themes/kimi-no-na-wa/`.
-- Updates only `GRUB_THEME` (and optionally `GRUB_GFXMODE`) atomically in `/etc/default/grub`.
-- Regenerates `grub.cfg` via your distro's native command and verifies the output references `kimi-no-na-wa/theme.txt`, `insmod gfxmenu`, `insmod png`, and custom `.pf2` fonts.
+### What the installer never does
 
-**Never does:**
-- Never overwrites `grub.cfg` directly from a copy.
-- Never fabricates or deletes boot entries.
-- Never modifies partition tables, EFI partitions, or Secure Boot state.
-- Never reinstalls the GRUB bootloader itself.
+- Overwrite your originals in `theme/elements/Themes/`
+- Copy copyrighted library stills into Git or to external services
+- Overwrite `grub.cfg` from a raw file copy
+- Fabricate or delete boot entries
+- Change partition tables, EFI variables, or Secure Boot
 
 ---
 
-## Manual Installation
+## Advanced / diagnostic commands
 
-If you prefer performing each step yourself:
+These are optional:
 
-1. **Create the GRUB themes directory:**
-   - Debian / Ubuntu / Mint / Arch / Manjaro:
-     ```bash
-     sudo mkdir -p /boot/grub/themes/kimi-no-na-wa
-     ```
-   - Fedora / openSUSE / RHEL-derivatives:
-     ```bash
-     sudo mkdir -p /boot/grub2/themes/kimi-no-na-wa
-     ```
+```bash
+./scripts/check-system.sh
+./scripts/install.sh --dry-run
+./scripts/import-scene.py path/to/still.jpg   # extra resolutions / local previews
+```
 
-2. **Copy only runtime files** (keep `*.pf2` and `background.png` directly inside the theme root so `00_header` auto-loads them):
-   ```bash
-   DEST=/boot/grub/themes/kimi-no-na-wa   # adjust to /boot/grub2 on Fedora/openSUSE
-   sudo cp -r theme/theme.txt theme/background.png theme/*.pf2 theme/elements theme/icons "$DEST/"
-   sudo find "$DEST" -type d -exec chmod 755 {} +
-   sudo find "$DEST" -type f -exec chmod 644 {} +
-   ```
+---
 
-3. **Back up and edit `/etc/default/grub`:**
-   ```bash
-   sudo cp -a /etc/default/grub /etc/default/grub.bak
-   sudoedit /etc/default/grub
-   ```
-   Set:
-   ```text
-   GRUB_THEME="/boot/grub/themes/kimi-no-na-wa/theme.txt"
-   GRUB_GFXMODE=1920x1080,auto
-   ```
-   On Ubuntu / Linux Mint, if the menu stays hidden during boot, also verify:
-   ```text
-   GRUB_TIMEOUT_STYLE=menu
-   GRUB_TIMEOUT=10
-   ```
+## Manual installation
 
-4. **Regenerate `grub.cfg`:**
-   - Debian / Ubuntu / Linux Mint:
-     ```bash
-     sudo update-grub
-     ```
-   - Arch Linux / Manjaro / EndeavourOS:
-     ```bash
-     sudo grub-mkconfig -o /boot/grub/grub.cfg
-     ```
-   - Fedora / openSUSE:
-     ```bash
-     sudo grub2-mkconfig -o /boot/grub2/grub.cfg
-     ```
+1. Convert a still to an opaque 1920×1080 RGB PNG and save it as `theme/background.png`, **or** run the installer once so it can convert a library image.
+2. Create the themes directory (`/boot/grub/themes/kimi-no-na-wa` or `/boot/grub2/themes/kimi-no-na-wa`).
+3. Copy `theme.txt`, `background.png`, `*.pf2`, `elements/` (except `Themes/`), and `icons/`.
+4. Set `GRUB_THEME="…/kimi-no-na-wa/theme.txt"` in `/etc/default/grub`.
+5. Run your distro's `update-grub` / `grub-mkconfig` / `grub2-mkconfig`.
+
+Keep `.pf2` fonts and `background.png` in the theme **root** so `/etc/grub.d/00_header` can emit `loadfont` and `insmod png`.
 
 ---
 
@@ -113,13 +87,6 @@ If you prefer performing each step yourself:
 
 ```bash
 sudo ./scripts/uninstall.sh
-```
-
-Removes only `/boot/grub*/themes/kimi-no-na-wa/`, restores your previous `GRUB_THEME` setting (preserving unrelated edits made since installation), and regenerates `grub.cfg`.
-
-To inspect or restore an earlier backup:
-
-```bash
 ./scripts/restore.sh --list
 sudo ./scripts/restore.sh --id <BACKUP_ID>
 ```
