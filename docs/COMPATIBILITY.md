@@ -49,7 +49,7 @@ When UEFI **Secure Boot** is enabled (common on Debian, Ubuntu, and Fedora with 
 - Bash syntax checks (`bash -n`) across all 6 shell scripts.
 - Image library discovery, JPEG/WebP→opaque RGB PNG conversion, numbered background selection, and mock-root install that does not copy original stills into `/boot`.
 - Isolated mock-root end-to-end tests covering Arch (`/boot/grub`), Ubuntu (`/boot/grub`), and Fedora (`/boot/grub2` + EFI stub wrapper): preflight, dry-run, install, idempotent re-install, unrelated edit preservation, uninstall, backup creation, restore, and corrupted SHA-256 refusal.
-- Public visual layout renders (`previews/preview.png`, `preview-1280x720.png`, `preview-long-names.png`, plus Tokyo/Sky/fallback variants) generated from synthetic backgrounds and the actual theme assets and `theme.txt` geometry. These are not film frames or real GRUB screenshots.
+- Public visual layout renders (`previews/preview.png`, `preview-1280x720.png`, `preview-long-names.png`, plus Tokyo/Sky/fallback variants) use the bundled authorized stills with the actual theme assets and `theme.txt` geometry. They are static Cairo previews, not real GRUB screenshots.
 - Actual GRUB framebuffer smoke capture: `previews/real-grub-qemu.png`, produced by booting the CI rescue ISO in headless QEMU and screendumping the framebuffer.
 
 ### Live VM Testing (Optional, Recommended Before Reboot)

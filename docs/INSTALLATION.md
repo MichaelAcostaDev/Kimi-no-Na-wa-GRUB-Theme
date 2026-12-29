@@ -58,7 +58,7 @@ python3 scripts/render-preview.py --local --image 'favorite scene.png'
 python3 scripts/render-preview.py --local --output-dir /tmp/kimi-previews
 ```
 
-The preview command discovers the same files in `theme/elements/Themes/`, processes the selected image through the installer conversion pipeline, and writes menu and long-name previews at 1920×1080 and 1280×720 under gitignored `previews/local/`. No original or local preview is committed.
+The preview command discovers the same files in `theme/elements/Themes/`, processes the selected image through the installer conversion pipeline, and writes menu and long-name previews at 1920×1080 and 1280×720 under gitignored `previews/local/`. It does not modify source images; generated local previews are not committed.
 
 ### What the installer never does
 

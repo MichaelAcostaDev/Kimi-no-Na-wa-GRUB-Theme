@@ -1,7 +1,7 @@
-# Personal Image Library
+# Bundled and Personal Image Library
 
-Drop JPEG, PNG, or WebP stills here. Git ignores the images themselves so they are never committed.
+The JPEG stills already in this folder are authorized for distribution with this theme and are used by production installs and public previews. Their rights are separate from the repository's MIT-licensed code and UI assets.
 
-The installer discovers every supported file in this folder, converts a copy to a GRUB-compatible PNG, and never overwrites your originals.
+The installer discovers supported files here, converts the selected image to a GRUB-compatible PNG, and never overwrites the original. The public preview generator also uses the bundled stills.
 
-Film frames from *Your Name*, IMDb, or similar sources are typically copyrighted. Keeping them here is for **personal local use only** — this project does not grant redistribution rights.
+Additional personal images you add here remain gitignored by default. Only images explicitly listed in the repository's `.gitignore` exceptions are distributed; do not add images unless you have permission to redistribute them.

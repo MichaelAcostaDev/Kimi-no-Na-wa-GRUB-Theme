@@ -1,7 +1,17 @@
-# Personal film stills (NEVER commit — often copyrighted)
+# Only the explicitly authorized stills below are distributed with this theme.
+# Keep any additional personal stills private by default.
 theme/elements/Themes/*
 !theme/elements/Themes/.gitkeep
 !theme/elements/Themes/README.md
+!theme/elements/Themes/Bkl2VCTrQTEi5touWXAL8IiMJsWkp-MarAZQcPCKCXeIZ3VzNFAE6WIiZadkMAQBACuqD5TJ-He14BikoVgR-wcOslP-o_OLcSBpPOZmaFIGTXZfAtWrSuQMLk95g3xN-pQiB8dGraXrQQsBI5GFS3qsBHa5JBBovuKDh4EjtyS4SRCpGeeUA6sirUn1JEre.jpg
+!theme/elements/Themes/mct7mEg6-6bcLzVIQzakK6wxIs966_aH-R7LhcbZZEM6mNEHU1QKUhiqmxrBMaeT7YZ_GpYv6iTC1ZuYu5-D8smfmRknJdsgbnq_OsM_AbDnMyPcmuHval2UFLxPQGNv1ei1DriKtzABFOqHFSYSlDVol5Gu2gzkin9jw5aoyTX3Z7QYRKbUXRszHSaIff2U.jpg
+!theme/elements/Themes/yourname-animationscreencaps.com-116.jpg
+!theme/elements/Themes/yourname-animationscreencaps.com-144.jpg
+!theme/elements/Themes/yourname-animationscreencaps.com-4140.jpg
+!theme/elements/Themes/yourname-animationscreencaps.com-6399.jpg
+!theme/elements/Themes/yourname-animationscreencaps.com-9059.jpg
+!theme/elements/Themes/yourname-animationscreencaps.com-9373.jpg
+!theme/elements/Themes/yourname-animationscreencaps.com-9384.jpg
 theme/.generated/
 
 # Legacy local-assets workspace (still ignored if present)

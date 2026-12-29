@@ -2,14 +2,15 @@
 """Generate crisp, minimalist GRUB 2 UI assets and non-AI fallback canvas.
 
 Produces:
-- Ultra-discreet 9-slice styled boxes designed to let authentic Your Name
-  Tokyo/sky film stills remain the unmistakable protagonist.
+- Ultra-discreet 9-slice styled boxes for use over the bundled or user-provided
+  film stills.
 - Compact theatrical header lockup (elements/header.png).
 - 25 unified minimalist OS & firmware icons (48x48 RGBA, zero symlinks).
 - A clean, non-AI deterministic geometric twilight fallback canvas
   (theme/background.png) used ONLY when theme/elements/Themes/ is empty.
 
-No AI-generated artwork or copyrighted film frames are produced or bundled.
+This script does not produce film frames; authorized stills are maintained
+separately in theme/elements/Themes/.
 """
 
 from __future__ import annotations
@@ -76,15 +77,15 @@ def rounded_rect(ctx: cairo.Context, x: float, y: float, w: float, h: float, r: 
 
 
 def build_menu_box() -> None:
-    """Whisper-light dark cinema scrim so real film stills dominate the screen."""
+    """Subtle menu scrim that keeps the photo visible without a cast shadow."""
     w, h, r = 64, 64, 10
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
     ctx = cairo.Context(surf)
 
     rounded_rect(ctx, 0.5, 0.5, w - 1, h - 1, r)
     grad = cairo.LinearGradient(0, 0, 0, h)
-    grad.add_color_stop_rgba(0.0, 0.025, 0.035, 0.09, 0.50)
-    grad.add_color_stop_rgba(1.0, 0.020, 0.030, 0.08, 0.44)
+    grad.add_color_stop_rgba(0.0, 0.025, 0.035, 0.09, 0.42)
+    grad.add_color_stop_rgba(1.0, 0.020, 0.030, 0.08, 0.38)
     ctx.set_source(grad)
     ctx.fill_preserve()
 

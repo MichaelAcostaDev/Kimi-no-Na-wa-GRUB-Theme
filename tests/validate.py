@@ -455,7 +455,7 @@ def test_mock_lifecycle(distro_id: str, grub_subdir: str, use_efi_stub: bool = F
 
 
 def validate_preview_set() -> None:
-    print("[TEST] Verifying publication preview set...")
+    print("[TEST] Verifying photo-based publication preview set...")
     required = (
         "preview.png",
         "preview-1280x720.png",
@@ -468,7 +468,7 @@ def validate_preview_set() -> None:
     for name in required:
         path = ROOT / "previews" / name
         assert path.is_file() and path.stat().st_size > 0, f"Missing public preview: {name}"
-    print("[ OK ] Required synthetic preview set and real-GRUB capture exist.")
+    print("[ OK ] Required public preview set and real-GRUB capture exist.")
 
 
 def validate_executable_permissions() -> None:
@@ -519,16 +519,20 @@ def git_ignored(relpath: str) -> bool:
 
 
 def test_image_library_workflow() -> None:
-    print("[TEST] Verifying image library discovery, conversion, gitignore, and selection...")
+    print("[TEST] Verifying bundled image discovery, conversion, gitignore, and selection...")
     for sample in (
-        "theme/elements/Themes/tokyo-01.jpg",
-        "theme/elements/Themes/favorite scene.png",
-        "theme/elements/Themes/comet-01.webp",
         "theme/.generated/install-background-1920x1080.png",
         "local-assets/tokyo/shinjuku.png",
         "previews/local/tokyo-1920x1080.png",
+        "theme/elements/Themes/user-added-still.jpg",
     ):
         assert git_ignored(sample), f"CRITICAL: '{sample}' is NOT ignored by .gitignore!"
+
+    bundled_images = sorted((THEME / "elements" / "Themes").glob("*.jpg"))
+    assert bundled_images, "No authorized bundled photographs are available."
+    assert not git_ignored(str(bundled_images[0].relative_to(ROOT))), (
+        "Bundled photographs must be included in the production project."
+    )
 
     keep = subprocess.run(
         ["git", "check-ignore", "-q", "theme/elements/Themes/.gitkeep"],

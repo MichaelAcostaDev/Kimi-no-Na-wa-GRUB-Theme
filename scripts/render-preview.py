@@ -7,7 +7,8 @@ resolution so layout, contrast, wrapping, and scrolling can be inspected
 without rebooting.
 
 Supports both:
-- Public fallback preview generation (default, no arguments)
+- Public previews using the bundled stills (default, no arguments)
+- Synthetic fallback previews when no stills are available
 - Local scene previews via --preset / --background / --output (called by
   scripts/import-scene.py and saved under gitignored previews/local/)
 
@@ -387,21 +388,59 @@ def main() -> None:
         return
 
     PREVIEWS.mkdir(parents=True, exist_ok=True)
+    photos = discover_images(THEME / "elements" / "Themes")
     with tempfile.TemporaryDirectory(prefix="kimi-preview-") as td:
         temp = Path(td)
-        synthetic = {
-            "fallback": temp / "fallback.png",
-            "tokyo": temp / "tokyo.png",
-            "sky": temp / "sky.png",
-        }
-        for variant, path in synthetic.items():
-            create_synthetic_background(path, 1920, 1080, variant)
+        if photos:
+            fallback_source = photos[0]
+            tokyo_source = photos[1] if len(photos) > 1 else photos[0]
+            sky_source = photos[2] if len(photos) > 2 else photos[-1]
+            cfg = read_processing_config()
+            backgrounds = {
+                "fallback": temp / "fallback.png",
+                "tokyo": temp / "tokyo.png",
+                "sky": temp / "sky.png",
+            }
+            for name, source in (
+                ("fallback", fallback_source),
+                ("tokyo", tokyo_source),
+                ("sky", sky_source),
+            ):
+                process_image(
+                    source,
+                    backgrounds[name],
+                    1920,
+                    1080,
+                    cfg["crop"],
+                    cfg["scrim"],
+                )
+        else:
+            backgrounds = {
+                "fallback": temp / "fallback.png",
+                "tokyo": temp / "tokyo.png",
+                "sky": temp / "sky.png",
+            }
+            for variant, path in backgrounds.items():
+                create_synthetic_background(path, 1920, 1080, variant)
 
-        render_from_preset(THEME / "presets" / "fallback.txt", synthetic["fallback"], PREVIEWS / "preview.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7)
-        render_from_preset(THEME / "presets" / "tokyo.txt", synthetic["tokyo"], PREVIEWS / "preview-1280x720.png", 1280, 720, standard_entries, selected_idx=2, timeout_sec=4)
-        render_from_preset(THEME / "presets" / "tokyo.txt", synthetic["tokyo"], PREVIEWS / "preview-tokyo.png", 1920, 1080, standard_entries, selected_idx=1, timeout_sec=6)
-        render_from_preset(THEME / "presets" / "sky.txt", synthetic["sky"], PREVIEWS / "preview-sky.png", 1920, 1080, standard_entries, selected_idx=4, timeout_sec=6)
-        render_from_preset(THEME / "presets" / "fallback.txt", synthetic["fallback"], PREVIEWS / "preview-fallback.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7)
+        render_from_preset(THEME / "presets" / "fallback.txt", backgrounds["fallback"], PREVIEWS / "preview.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7)
+
+        tokyo_1280 = temp / "tokyo-1280x720.png"
+        if photos:
+            process_image(
+                tokyo_source,
+                tokyo_1280,
+                1280,
+                720,
+                cfg["crop"],
+                cfg["scrim"],
+            )
+        else:
+            create_synthetic_background(tokyo_1280, 1280, 720, "tokyo")
+        render_from_preset(THEME / "presets" / "tokyo.txt", tokyo_1280, PREVIEWS / "preview-1280x720.png", 1280, 720, standard_entries, selected_idx=2, timeout_sec=4)
+        render_from_preset(THEME / "presets" / "tokyo.txt", backgrounds["tokyo"], PREVIEWS / "preview-tokyo.png", 1920, 1080, standard_entries, selected_idx=1, timeout_sec=6)
+        render_from_preset(THEME / "presets" / "sky.txt", backgrounds["sky"], PREVIEWS / "preview-sky.png", 1920, 1080, standard_entries, selected_idx=4, timeout_sec=6)
+        render_from_preset(THEME / "presets" / "fallback.txt", backgrounds["fallback"], PREVIEWS / "preview-fallback.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7)
 
         long_entries = [
             ("debian", "Debian GNU/Linux 12 (bookworm) — Linux 6.1.0-28-amd64"),
@@ -417,7 +456,7 @@ def main() -> None:
             ("restart", "System Restart"),
             ("shutdown", "System Shutdown"),
         ]
-        render_from_preset(THEME / "theme.txt", synthetic["fallback"], PREVIEWS / "preview-long-names.png", 1920, 1080, long_entries, selected_idx=3, timeout_sec=5)
+        render_from_preset(THEME / "theme.txt", backgrounds["fallback"], PREVIEWS / "preview-long-names.png", 1920, 1080, long_entries, selected_idx=3, timeout_sec=5)
 
 
 if __name__ == "__main__":
