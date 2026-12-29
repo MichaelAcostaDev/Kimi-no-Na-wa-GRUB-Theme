@@ -8,8 +8,9 @@ Verified directly against the official website ([`https://www.kiminona.com/`](ht
 
 - **Copyright holders:** `©2016「君の名は。」製作委員会` (*Toho Co., Ltd., CoMix Wave Films, KADOKAWA, JR East Planning, Amuse, voque ting, Lawson HMV Entertainment*) and `©Makoto Shinkai / CoMix Wave Films`.
 - **Licensing administration:** CoMix Wave Films directs all inquiries concerning *Your Name.* to **Toho Co., Ltd.** International theatrical/home-video rights are handled regionally (e.g., GKIDS in North America, Anime Limited in the UK).
-- **Redistribution status:** **All rights reserved.** Neither film stills nor official promotional wallpapers are released under Creative Commons, MIT, or any license allowing redistribution in a public GitHub repository.
-- **Policy enforced in this repository:** Zero copyrighted film frames, promotional stills, IMDb captures, or AI-generated substitutes are committed to Git. Personal stills belong in gitignored `theme/elements/Themes/`. **Local files are not a redistribution license** — IMDb and similar sources remain copyrighted.
+- **General redistribution status:** Film stills and official promotional wallpapers are not covered by Creative Commons or the repository's MIT license; assume all rights reserved unless separately authorized.
+- **Bundled image exception:** The specific stills currently included in `theme/elements/Themes/` have separate authorization for distribution with this project. That authorization does not extend to user-added images or other IMDb/disc captures.
+- **Policy enforced in this repository:** Only the explicitly authorized bundled images are included in Git. Additional personal stills remain gitignored by default. Local possession alone is not a redistribution license.
 
 ## 2. Candidate Evaluation Log (Publicly Licensed Real-World Photography)
 
@@ -23,11 +24,11 @@ To evaluate whether any freely licensed real-world photography could serve as an
 | `File:2024-10-20 Shinjuku at night 3.jpg` & `...night 1.jpg` | `5611×3741` / `5391×3594` | CC BY 4.0 | Street-level commercial signage; does not evoke *Your Name*'s skies or cinematic horizons. | **Rejected** |
 | `File:2024-10-13 - The comet C2023 A3 captured during sunset.png` & `2024-10-19 - RGB - 2023 A3.png` | `5496×3119` / `5236×3184` | CC BY-SA 4.0 | Monochrome/narrowband telescope exposures of comet C/2023 A3 — scientific imagery, not twilight sky aesthetics. | **Rejected** |
 
-**Outcome:** Rather than substituting generic photography or AI-generated illustrations, the public repository ships with an honest, deterministic, minimalist **fallback twilight slate** (`theme/background.png`) and a gitignored personal library at `theme/elements/Themes/`.
+**Outcome:** The project retains its deterministic, minimalist **fallback twilight slate** (`theme/background.png`) for explicit fallback installs, and includes specifically authorized stills in `theme/elements/Themes/` for normal production installs and public static previews.
 
 ## 3. Official Sources for Obtaining Authentic Stills (Personal Local Use)
 
-For personal, non-redistributed local use, obtain clean, high-resolution stills from sources you are legally authorized to access, then copy them into `theme/elements/Themes/` and run `sudo ./scripts/install.sh`.
+For additional personal stills, obtain high-resolution images from sources you are legally authorized to access, then copy them into `theme/elements/Themes/` and run `sudo ./scripts/install.sh`. New images are gitignored by default and must not be redistributed without separate permission.
 
 1. **Personal Blu-ray / 4K UHD Blu-ray frame captures** (e.g., via `mpv` screenshot key `s` using uncompressed PNG output) of:
    - **Tokyo:** Shinjuku twilight/night skyline, Shinanomachi Station footbridge sunset, Yoyogi / NTT Docomo Tower horizon, Tokyo train crossings at dusk.
@@ -43,6 +44,7 @@ For personal, non-redistributed local use, obtain clean, high-resolution stills 
 | Asset | Source / Generation | License |
 |---|---|---|
 | `theme/background.png` | Deterministic Cairo geometric fallback slate (`scripts/build-assets.py`, zero AI) | MIT |
+| `theme/elements/Themes/*.jpg` | Explicitly allowlisted stills bundled for this project | Separate authorization; not covered by MIT |
 | `theme/elements/*.png` | Original minimal 9-slice UI panels & header lockup (`scripts/build-assets.py`) | MIT |
 | `theme/icons/*.png` | Original minimalist geometric OS/firmware icons (`scripts/build-assets.py`) | MIT |
 | `theme/*.pf2` | Converted from Noto Sans, Noto Serif, Liberation Mono via `grub-mkfont` | SIL OFL 1.1 |

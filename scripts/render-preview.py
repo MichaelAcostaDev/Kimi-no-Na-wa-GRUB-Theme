@@ -7,9 +7,10 @@ resolution so layout, contrast, wrapping, and scrolling can be inspected
 without rebooting.
 
 Supports both:
-- Public fallback preview generation (default, no arguments)
+- Public previews using the bundled stills (default, no arguments)
+- Synthetic fallback previews when no stills are available
 - Local scene previews via --preset / --background / --output (called by
-  scripts/import-scene.py and saved under gitignored previews/local/)
+  scripts/import-scene.sh and saved under gitignored previews/local/)
 
 NOTE: This is a static visual verification tool, NOT a bootloader replacement.
 For live GRUB VM testing, use grub2-theme-preview or QEMU (docs/COMPATIBILITY.md).
@@ -21,6 +22,8 @@ import argparse
 import hashlib
 import math
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -29,15 +32,105 @@ import cairo
 ROOT = Path(__file__).resolve().parent.parent
 THEME = ROOT / "theme"
 PREVIEWS = ROOT / "previews"
-sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+PROCESSOR = ROOT / "scripts" / "process-background.sh"
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
-from image_library import (  # noqa: E402
-    discover_images,
-    process_image,
-    resolve_selection,
-    image_records,
-    read_processing_config,
-)
+
+def discover_images(directory: Path) -> list[Path]:
+    return sorted(
+        (
+            path
+            for path in directory.iterdir()
+            if path.is_file() and not path.name.startswith(".") and path.suffix.lower() in IMAGE_EXTENSIONS
+        ),
+        key=lambda path: path.name.casefold(),
+    ) if directory.is_dir() else []
+
+
+def read_processing_config() -> dict[str, str]:
+    config = {"resolution": "1920x1080", "crop": "center", "scrim": "none"}
+    path = ROOT / "config" / "image-processing.conf"
+    if path.is_file():
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, value = (part.strip().lower() for part in line.split("=", 1))
+                if key in config and value:
+                    config[key] = value
+    return config
+
+
+def process_image(src: Path, dest: Path, width: int, height: int, crop: str, scrim: str) -> Path:
+    result = subprocess.run(
+        [
+            "bash",
+            str(PROCESSOR),
+            "--process",
+            str(src),
+            "--output",
+            str(dest),
+            "--width",
+            str(width),
+            "--height",
+            str(height),
+            "--crop",
+            crop,
+            "--scrim",
+            scrim,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or f"Could not convert image {src}.")
+    return dest
+
+
+def suggest_preset(path: Path) -> str:
+    name = path.name.casefold()
+    if any(word in name for word in ("sky", "cloud", "kataware", "sunset", "twilight", "dusk", "comet", "tiamat", "star")):
+        return "sky"
+    return "tokyo"
+
+
+def image_records(directory: Path) -> list[dict[str, object]]:
+    records: list[dict[str, object]] = []
+    magick = shutil.which("magick")
+    identify = [magick, "identify"] if magick else [shutil.which("identify") or "identify"]
+    for index, path in enumerate(discover_images(directory), start=1):
+        record: dict[str, object] = {
+            "index": index,
+            "name": path.name,
+            "path": str(path),
+            "preset": suggest_preset(path),
+        }
+        result = subprocess.run(
+            [*identify, "-ping", "-format", "%w|%h|%m", str(path)],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode:
+            record["error"] = result.stderr.strip() or "ImageMagick could not read this image"
+        else:
+            width, height, image_format = result.stdout.split("|", 2)
+            record.update(width=int(width), height=int(height), format=image_format)
+        records.append(record)
+    return records
+
+
+def resolve_selection(spec: str, records: list[dict[str, object]]) -> dict[str, object]:
+    if spec.lower() == "fallback":
+        raise KeyError("fallback")
+    matches = [record for record in records if str(record["index"]) == spec] if spec.isdigit() else []
+    if not matches:
+        matches = [record for record in records if str(record["name"]).casefold() == spec.casefold()]
+    if not matches:
+        matches = [record for record in records if spec.casefold() in str(record["name"]).casefold()]
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        raise RuntimeError(f"Image selection '{spec}' is ambiguous.")
+    raise RuntimeError(f"No library image matching '{spec}'.")
 
 
 def parse_dim(expr: str, total: int) -> int:
@@ -387,21 +480,59 @@ def main() -> None:
         return
 
     PREVIEWS.mkdir(parents=True, exist_ok=True)
+    photos = discover_images(THEME / "elements" / "Themes")
     with tempfile.TemporaryDirectory(prefix="kimi-preview-") as td:
         temp = Path(td)
-        synthetic = {
-            "fallback": temp / "fallback.png",
-            "tokyo": temp / "tokyo.png",
-            "sky": temp / "sky.png",
-        }
-        for variant, path in synthetic.items():
-            create_synthetic_background(path, 1920, 1080, variant)
+        if photos:
+            fallback_source = photos[0]
+            tokyo_source = photos[1] if len(photos) > 1 else photos[0]
+            sky_source = photos[2] if len(photos) > 2 else photos[-1]
+            cfg = read_processing_config()
+            backgrounds = {
+                "fallback": temp / "fallback.png",
+                "tokyo": temp / "tokyo.png",
+                "sky": temp / "sky.png",
+            }
+            for name, source in (
+                ("fallback", fallback_source),
+                ("tokyo", tokyo_source),
+                ("sky", sky_source),
+            ):
+                process_image(
+                    source,
+                    backgrounds[name],
+                    1920,
+                    1080,
+                    cfg["crop"],
+                    cfg["scrim"],
+                )
+        else:
+            backgrounds = {
+                "fallback": temp / "fallback.png",
+                "tokyo": temp / "tokyo.png",
+                "sky": temp / "sky.png",
+            }
+            for variant, path in backgrounds.items():
+                create_synthetic_background(path, 1920, 1080, variant)
 
-        render_from_preset(THEME / "presets" / "fallback.txt", synthetic["fallback"], PREVIEWS / "preview.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7)
-        render_from_preset(THEME / "presets" / "tokyo.txt", synthetic["tokyo"], PREVIEWS / "preview-1280x720.png", 1280, 720, standard_entries, selected_idx=2, timeout_sec=4)
-        render_from_preset(THEME / "presets" / "tokyo.txt", synthetic["tokyo"], PREVIEWS / "preview-tokyo.png", 1920, 1080, standard_entries, selected_idx=1, timeout_sec=6)
-        render_from_preset(THEME / "presets" / "sky.txt", synthetic["sky"], PREVIEWS / "preview-sky.png", 1920, 1080, standard_entries, selected_idx=4, timeout_sec=6)
-        render_from_preset(THEME / "presets" / "fallback.txt", synthetic["fallback"], PREVIEWS / "preview-fallback.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7)
+        render_from_preset(THEME / "presets" / "fallback.txt", backgrounds["fallback"], PREVIEWS / "preview.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7)
+
+        tokyo_1280 = temp / "tokyo-1280x720.png"
+        if photos:
+            process_image(
+                tokyo_source,
+                tokyo_1280,
+                1280,
+                720,
+                cfg["crop"],
+                cfg["scrim"],
+            )
+        else:
+            create_synthetic_background(tokyo_1280, 1280, 720, "tokyo")
+        render_from_preset(THEME / "presets" / "tokyo.txt", tokyo_1280, PREVIEWS / "preview-1280x720.png", 1280, 720, standard_entries, selected_idx=2, timeout_sec=4)
+        render_from_preset(THEME / "presets" / "tokyo.txt", backgrounds["tokyo"], PREVIEWS / "preview-tokyo.png", 1920, 1080, standard_entries, selected_idx=1, timeout_sec=6)
+        render_from_preset(THEME / "presets" / "sky.txt", backgrounds["sky"], PREVIEWS / "preview-sky.png", 1920, 1080, standard_entries, selected_idx=4, timeout_sec=6)
+        render_from_preset(THEME / "presets" / "fallback.txt", backgrounds["fallback"], PREVIEWS / "preview-fallback.png", 1920, 1080, standard_entries, selected_idx=0, timeout_sec=7)
 
         long_entries = [
             ("debian", "Debian GNU/Linux 12 (bookworm) — Linux 6.1.0-28-amd64"),
@@ -417,7 +548,7 @@ def main() -> None:
             ("restart", "System Restart"),
             ("shutdown", "System Shutdown"),
         ]
-        render_from_preset(THEME / "theme.txt", synthetic["fallback"], PREVIEWS / "preview-long-names.png", 1920, 1080, long_entries, selected_idx=3, timeout_sec=5)
+        render_from_preset(THEME / "theme.txt", backgrounds["fallback"], PREVIEWS / "preview-long-names.png", 1920, 1080, long_entries, selected_idx=3, timeout_sec=5)
 
 
 if __name__ == "__main__":

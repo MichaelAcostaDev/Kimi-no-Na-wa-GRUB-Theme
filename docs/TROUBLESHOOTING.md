@@ -29,7 +29,7 @@ Common on **Ubuntu** and **Linux Mint**, where defaults often set `GRUB_TIMEOUT_
 
 ## 4. Installer Says It Cannot Convert Images
 
-The installer needs ImageMagick (`magick`) or Python Pillow. It will not install packages for you.
+The production installer needs ImageMagick (`magick`, or `convert` + `identify`). It will not install packages for you.
 
 ```bash
 # Arch / Manjaro

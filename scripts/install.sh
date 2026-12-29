@@ -118,7 +118,7 @@ TARGET_W="${RESOLUTION_VARIANT%x*}"
 TARGET_H="${RESOLUTION_VARIANT#*x}"
 
 run_process() {
-    python3 "$KIMI_PROCESS_PY" "$@"
+    bash "$KIMI_PROCESS_SCRIPT" "$@"
 }
 
 # 1. Validate root privileges (unless performing a dry-run)
@@ -179,42 +179,28 @@ fi
 # 5. Discover personal stills
 log_header "Image Library"
 mkdir -p "$KIMI_LIBRARY_DIR"
-log_info "Looking for JPEG, PNG, and WebP files in: ${KIMI_LIBRARY_DIR}"
-
-LIB_LIST="$(run_process --list --library "$KIMI_LIBRARY_DIR" 2>/dev/null || true)"
-LIB_COUNT=0
-if [[ -n "$LIB_LIST" ]]; then
-    LIB_COUNT="$(printf "%s\n" "$LIB_LIST" | grep -c . || true)"
-fi
+log_info "Finding JPEG, PNG, and WebP stills in: ${KIMI_LIBRARY_DIR}"
 
 declare -a LIB_PATHS=()
 declare -a LIB_NAMES=()
 declare -a LIB_PRESETS=()
+declare -a LIB_META=()
+while IFS= read -r -d '' path &&
+      IFS= read -r -d '' name &&
+      IFS= read -r -d '' preset &&
+      IFS= read -r -d '' meta; do
+    if [[ "$meta" == unreadable:* ]]; then
+        log_warn "Skipping unreadable image: ${name} (${meta#unreadable: })"
+        continue
+    fi
+    LIB_PATHS+=("$path")
+    LIB_NAMES+=("$name")
+    LIB_PRESETS+=("$preset")
+    LIB_META+=("$meta")
+done < <(run_process --list0 --library "$KIMI_LIBRARY_DIR")
+LIB_COUNT=${#LIB_PATHS[@]}
 if [[ "$LIB_COUNT" -gt 0 ]]; then
-    while IFS='|' read -r idx64 path64 name64 preset64 rest64; do
-        [[ -n "$idx64" ]] || continue
-        idx="$(printf '%s' "$idx64" | base64 -d)"
-        path="$(printf '%s' "$path64" | base64 -d)"
-        name="$(printf '%s' "$name64" | base64 -d)"
-        preset="$(printf '%s' "$preset64" | base64 -d)"
-        rest="$(printf '%s' "$rest64" | base64 -d)"
-        [[ -n "$idx" ]] || continue
-        if [[ "${rest:-}" == unreadable:* ]]; then
-            log_warn "Skipping unreadable image: ${name}"
-            printf "      %s\n" "${rest}"
-            continue
-        fi
-        LIB_PATHS+=("$path")
-        LIB_NAMES+=("$name")
-        LIB_PRESETS+=("$preset")
-        if [[ -n "${rest:-}" ]]; then
-            printf "  %s) %s  (%s)\n" "$(( ${#LIB_PATHS[@]} ))" "$name" "$rest"
-        else
-            printf "  %s) %s\n" "$(( ${#LIB_PATHS[@]} ))" "$name"
-        fi
-    done <<< "$LIB_LIST"
-    LIB_COUNT=${#LIB_PATHS[@]}
-    log_ok "Discovered ${LIB_COUNT} usable image(s)."
+    log_ok "Found ${LIB_COUNT} usable still(s)."
 else
     log_warn "No supported images found in theme/elements/Themes/."
     log_warn "Add JPEG, PNG, or WebP stills to that folder, then re-run this installer."
@@ -265,11 +251,12 @@ else
         log_info "Only one image found; selecting it automatically."
     elif [[ "$ASSUME_YES" -eq 1 || ! -t 0 ]]; then
         choice="1"
-        log_info "Non-interactive mode: using the first library image as the default."
+        log_info "Non-interactive mode: using the first library still as the default."
     else
-        printf "\n"
-        read -r -p "Select background [1-${LIB_COUNT}] (default 1): " reply
-        choice="${reply:-1}"
+        source "${SCRIPT_DIR}/lib/photo-picker.sh"
+        PHOTO_SELECTION=0
+        photo_picker_choose
+        choice="$((PHOTO_SELECTION + 1))"
     fi
 
     selected_index=""
@@ -312,11 +299,11 @@ esac
 
 if [[ "$NEEDS_PROCESS" -eq 1 ]]; then
     if ! proc_name="$(run_process --check-deps --distro-id "$DISTRO_ID")"; then
-        log_error "Cannot convert '${SELECTED_NAME}' without an image processor."
+        log_error "Cannot convert '${SELECTED_NAME}' without ImageMagick."
         run_process --check-deps --distro-id "$DISTRO_ID" || true
-        die "Install ImageMagick or Pillow, then re-run the installer. Originals were not modified."
+        die "Install ImageMagick, then re-run the installer. Originals were not modified."
     fi
-    log_ok "Image processor available: ${proc_name}"
+    log_ok "Image processor ready: ${proc_name}"
 fi
 
 printf "  %-22s %s\n" "Selected Image:" "$SELECTED_NAME"

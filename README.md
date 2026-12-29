@@ -1,14 +1,14 @@
 # Kimi no Na wa — A Cinematic GRUB 2 Theme
 
-A native **GRUB 2** bootloader theme built around authentic stills from Makoto Shinkai's ***Your Name (Kimi no Na wa)*** — Tokyo cityscapes, *Katawaredoki* skies, and celestial compositions. You provide the images. The installer handles the rest.
+A native **GRUB 2** bootloader theme built around authorized stills from Makoto Shinkai's ***Your Name (Kimi no Na wa)*** — Tokyo cityscapes, *Katawaredoki* skies, and celestial compositions. Bundled images are ready for production installs and public previews; the installer can also use your own local stills.
 
 ![Kimi no Na wa GRUB Theme — static 1920x1080 preview](previews/preview.png)
 
-> **Preview note:** these public images are reproducible synthetic/static layout samples, not *Your Name* frames or real GRUB screenshots. *Your Name* is copyrighted (`©2016「君の名は。」製作委員会`). This repository does **not** redistribute film frames, IMDb stills, or promotional artwork, and it does **not** claim those images are freely licensed. Place stills you obtained for **personal local use** in `theme/elements/Themes/` (gitignored).
+> **Preview note:** public layout previews use the authorized stills bundled in `theme/elements/Themes/`; they are static Cairo renderings, not real GRUB screenshots. The separately captured QEMU image is identified below. Bundled image rights are separate from the code's MIT license; additional local stills remain gitignored unless explicitly authorized for distribution.
 
 | 1280×720 | Long boot entries |
 |:---:|:---:|
-| ![1280x720 synthetic preview](previews/preview-1280x720.png) | ![Long names synthetic preview](previews/preview-long-names.png) |
+| ![1280x720 photo preview](previews/preview-1280x720.png) | ![Long names photo preview](previews/preview-long-names.png) |
 
 | Tokyo preset | Sky preset | Fallback preset |
 |:---:|:---:|:---:|
@@ -44,8 +44,9 @@ To use a different still later, run `sudo ./scripts/install.sh` again and pick a
 
 If the library is empty, the installer does not silently change the boot theme: it explains that no personal photographs were found and asks for confirmation before using the bundled fallback. Non-interactive installs require `--background fallback` explicitly.
 
-Advanced diagnostics (`check-system.sh`, `--dry-run`, `import-scene.py`, backup/restore) remain available but are **not** required for a normal install.
+When the installer sees multiple stills in a terminal, it opens a guided frame picker with color thumbnails. Use `n`/`p` to browse, a number to jump, Enter to choose, and `q` to cancel. Each frame is labeled with its suggested Tokyo, Katawaredoki, or Tiamat scene; `--background SPEC` remains available for scripts.
 
+Advanced diagnostics (`check-system.sh`, `--dry-run`, `import-scene.sh`, backup/restore) remain available but are **not** required for a normal install.
 ---
 
 ## Image library
@@ -53,7 +54,7 @@ Advanced diagnostics (`check-system.sh`, `--dry-run`, `import-scene.py`, backup/
 ```text
 theme/
 └── elements/
-    ├── Themes/          ← put your stills here (gitignored)
+    ├── Themes/          ← bundled authorized stills; additional files stay gitignored
     │   ├── tokyo-01.jpg
     │   ├── sky-01.jpg
     │   └── favorite-scene.png
@@ -65,7 +66,7 @@ theme/
 - GRUB receives an optimized opaque PNG at 1920×1080 by default (1280×720 and 2560×1440 via `--resolution`).
 - Cover-crop keeps 16:9 without stretching. Crop gravity defaults to `center` in `config/image-processing.conf`.
 - Spaces and unusual filenames are handled; originals stay in `Themes/`.
-- Conversion needs **ImageMagick** (`magick`) or **Pillow**. The installer tells you the package command for your distro and will not install packages on its own.
+- Production photo discovery, thumbnailing, and conversion run in Bash with **ImageMagick** (`magick`, or `convert` + `identify`). The installer tells you the package command for your distro and will not install packages on its own.
 
 Non-interactive install (CI or scripts):
 
@@ -86,7 +87,7 @@ python3 scripts/render-preview.py --local --output-dir /tmp/kimi-previews
 
 This uses the same discovery and conversion pipeline as the installer, writes 1920×1080 and 1280×720 menu and long-name previews to the gitignored `previews/local/` directory, and never copies or modifies the original photograph.
 
-Public `previews/*.png` files are synthetic demonstration/static layout assets or a separately identified real-GRUB QEMU capture. They do not represent a user's personal photograph.
+Public `previews/*.png` files use the bundled authorized stills for static layout demonstrations, except the separately identified real-GRUB QEMU capture.
 
 ---
 
@@ -96,7 +97,7 @@ The film still is the protagonist. The menu stays a compact, low-contrast panel 
 
 - `theme/presets/tokyo.txt` — slightly lower-left menu for cityscapes.
 - `theme/presets/sky.txt` — lower menu for skies and comet frames.
-- `theme/presets/fallback.txt` — balanced layout for the bundled slate.
+- `theme/presets/fallback.txt` — balanced layout for explicit fallback installs.
 
 The installer picks `tokyo` or `sky` from the filename when `--scene auto` (the default).
 
@@ -132,11 +133,12 @@ Boot entries and unrelated `/etc/default/grub` keys are preserved. `grub.cfg` is
 ```text
 ├── theme/
 │   ├── theme.txt / presets/ / *.pf2 / background.png
-│   ├── elements/Themes/     # personal stills (gitignored except README/.gitkeep)
+│   ├── elements/Themes/     # authorized bundled stills; additional user stills stay ignored
 │   ├── elements/            # 9-slice UI + header
 │   └── icons/
 ├── scripts/install.sh       # one-command installer
-├── scripts/process-background.py
+├── scripts/process-background.sh
+├── scripts/lib/photo-picker.sh
 ├── scripts/lib/common.sh
 ├── config/image-processing.conf
 └── tests/validate.py
@@ -156,7 +158,7 @@ Boot entries and unrelated `/etc/default/grub` keys are preserved. `grub.cfg` is
 
 ## Known limitations
 
-- **No film stills ship in Git.** IMDb and disc captures stay on your machine; they are not a redistributable license.
+- **Image permissions are scoped.** The bundled stills are authorized for distribution with this project; images added by users remain private by default and require their own redistribution rights.
 - **No animations.** GRUB is a static framebuffer. One background per installation.
 - **Secure Boot** may ignore custom `.pf2` fonts on some distros.
 - **Live boot testing:** static previews and mock-root tests are not proof of real framebuffer rendering. CI includes an optional GRUB rescue ISO/QEMU smoke job, but no real boot or screenshot claim is made unless that job produces and preserves a reviewed actual-GRUB capture. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
@@ -167,4 +169,4 @@ Boot entries and unrelated `/etc/default/grub` keys are preserved. `grub.cfg` is
 
 - **Code, scripts, UI assets & fallback slate:** MIT License — see [LICENSE](LICENSE).
 - **Typography:** PFF2 bitmaps from Noto Sans, Noto Serif, and Liberation Mono (SIL OFL 1.1).
-- **Film rights:** *Your Name. (Kimi no Na wa.)* and all film imagery are `©2016「君の名は。」製作委員会`. This is an unofficial, non-commercial community theme, not affiliated with the rights holders.
+- **Bundled stills:** distributed under separate authorization and not covered by the MIT code license. *Your Name. (Kimi no Na wa.)* remains `©2016「君の名は。」製作委員会`; this is an unofficial, non-commercial community theme, not affiliated with the rights holders.

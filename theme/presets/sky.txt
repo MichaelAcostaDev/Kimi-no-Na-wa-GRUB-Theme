@@ -40,12 +40,12 @@ terminal-height: "76%"
     item_color = "#E4E9F7"
     selected_item_color = "#FFFFFF"
 
-    icon_width = 24
-    icon_height = 24
-    item_height = 42
-    item_padding = 14
-    item_icon_space = 13
-    item_spacing = 4
+    icon_width = 26
+    icon_height = 26
+    item_height = 34
+    item_padding = 8
+    item_icon_space = 12
+    item_spacing = 2
 
     menu_pixmap_style = "elements/menu_*.png"
     selected_item_pixmap_style = "elements/select_*.png"
@@ -65,7 +65,7 @@ terminal-height: "76%"
     left = 6%+2
     top = 82%
     width = 38%-4
-    height = 4
+    height = 7
 
     bar_style = "elements/progress_bar_*.png"
     highlight_style = "elements/progress_hl_*.png"
@@ -82,7 +82,7 @@ terminal-height: "76%"
     align = "left"
     font = "Noto Sans Light Regular 14"
     color = "#C6CFE4"
-    text = "Booting default entry in %d seconds"
+    text = "The next chapter begins in %d seconds"
 }
 
 + label {
