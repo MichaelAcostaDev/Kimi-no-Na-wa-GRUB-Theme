@@ -18,8 +18,10 @@ For live GRUB VM testing, use grub2-theme-preview or QEMU (docs/COMPATIBILITY.md
 from __future__ import annotations
 
 import argparse
+import hashlib
 import math
 import re
+import sys
 import tempfile
 from pathlib import Path
 import cairo
@@ -27,6 +29,15 @@ import cairo
 ROOT = Path(__file__).resolve().parent.parent
 THEME = ROOT / "theme"
 PREVIEWS = ROOT / "previews"
+sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+
+from image_library import (  # noqa: E402
+    discover_images,
+    process_image,
+    resolve_selection,
+    image_records,
+    read_processing_config,
+)
 
 
 def parse_dim(expr: str, total: int) -> int:
@@ -299,6 +310,10 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=None, help="Output PNG path")
     parser.add_argument("--width", type=int, default=1920)
     parser.add_argument("--height", type=int, default=1080)
+    parser.add_argument("--library", type=Path, default=None, help="Personal image library (default: theme/elements/Themes)")
+    parser.add_argument("--image", default="", help="Image number or filename to preview; omit for interactive selection")
+    parser.add_argument("--local", action="store_true", help="Render personal photographs into gitignored previews/local/")
+    parser.add_argument("--output-dir", type=Path, default=None, help="Override the local preview destination")
     args = parser.parse_args()
 
     standard_entries = [
@@ -309,6 +324,61 @@ def main() -> None:
         ("ubuntu", "Ubuntu 24.04 LTS"),
         ("efi", "UEFI Firmware Settings"),
     ]
+
+    if args.local:
+        library = (args.library or (THEME / "elements" / "Themes")).expanduser()
+        records = image_records(library)
+        usable = [rec for rec in records if "error" not in rec]
+        if not usable:
+            print(f"No usable photographs found in {library}", file=sys.stderr)
+            return
+
+        spec = args.image
+        if not spec:
+            print("Available personal photographs:")
+            for rec in usable:
+                print(f"  {rec['index']}) {rec['name']} ({rec.get('width')}x{rec.get('height')})")
+            if len(usable) == 1:
+                spec = "1"
+            elif sys.stdin.isatty():
+                spec = input("Select photograph [1]: ").strip() or "1"
+            else:
+                spec = "1"
+
+        try:
+            selected = resolve_selection(spec, usable)
+        except (KeyError, RuntimeError) as exc:
+            print(f"Could not select photograph: {exc}", file=sys.stderr)
+            return
+
+        src = Path(str(selected["path"]))
+        src_tag = hashlib.sha256(str(src.resolve()).encode("utf-8")).hexdigest()[:10]
+        src_name = f"{src.stem}-{src_tag}"
+        output_dir = (args.output_dir or (PREVIEWS / "local")).expanduser()
+        output_dir.mkdir(parents=True, exist_ok=True)
+        cfg = read_processing_config()
+        for width, height in ((1920, 1080), (1280, 720)):
+            processed = output_dir / f"{width}x{height}-{src_name}.png"
+            process_image(src, processed, width, height, cfg["crop"], cfg["scrim"])
+
+            preset_name = str(selected.get("preset", "tokyo"))
+            preset = THEME / "presets" / f"{preset_name}.txt"
+            if not preset.is_file():
+                preset = THEME / "theme.txt"
+            render_from_preset(preset, processed, output_dir / f"{width}x{height}-{src_name}-menu.png", width, height, standard_entries, selected_idx=1)
+
+            long_entries = [
+                ("debian", "Debian GNU/Linux 12 (bookworm) — Linux 6.1.0-28-amd64"),
+                ("recovery", "Debian GNU/Linux, with Linux 6.1.0-28-amd64 (recovery mode)"),
+                ("linuxmint", "Linux Mint 22 Wilma — Cinnamon Edition"),
+                ("manjaro", "Manjaro Linux (Kernel: 6.12.4-1-MANJARO x64)"),
+                ("windows", "Windows Boot Manager (on /dev/nvme0n1p1)"),
+                ("efi", "UEFI Firmware Settings"),
+            ]
+            render_from_preset(preset, processed, output_dir / f"{width}x{height}-{src_name}-long.png", width, height, long_entries, selected_idx=3)
+
+        print(f"Local personal previews saved under {output_dir}")
+        return
 
     if args.output:
         preset = args.preset or (THEME / "theme.txt")
