@@ -58,11 +58,14 @@ jobs:
           cp -a theme/. build/ci-grub-iso/boot/grub/themes/kimi-no-na-wa/
           cat > build/ci-grub-iso/boot/grub/grub.cfg <<'GRUBEOF'
           set timeout=5
+          insmod all_video
           insmod gfxmenu
           insmod gfxterm
           insmod png
-          set gfxmode=1280x720
-          set theme=(cd)/boot/grub/themes/kimi-no-na-wa/theme.txt
+          set gfxmode=640x480x32,1280x720x32,auto
+          set gfxpayload=keep
+          loadfont ($root)/boot/grub/themes/kimi-no-na-wa/noto-sans-regular-19.pf2
+          set theme=($root)/boot/grub/themes/kimi-no-na-wa/theme.txt
           terminal_output gfxterm
           menuentry 'Kimi no Na wa Theme Smoke Test' {
               echo 'GRUB theme ISO booted successfully'
